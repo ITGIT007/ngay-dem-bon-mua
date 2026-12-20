@@ -2,17 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="7c65326ee54b">
+<meta name="build" content="35258273b2e5">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#3949ab">
+<meta name="theme-color" content="#5c6bc0">
 <title>Ngày Đêm Bốn Mùa – Xoay Trái Đất</title>
 <meta name="description" content="Game Tự nhiên và Xã hội lớp 3: xoay Trái Đất để thấy vì sao có ngày và đêm, bình minh, hoàng hôn; nhận ra mùa xuân, hạ, thu, đông qua cảnh vẽ; chọn quần áo hợp thời tiết; mùa mưa và mùa khô ở miền Nam. Sai có giải thích.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
-  :root { --a:#ffd54f; --c1:#3949ab; --c2:#1a237e; --bd:#0d1240; --pill:rgba(13,18,64,.85); }
+  :root { --a:#ffd54f; --c1:#3f51b5; --c2:#283593; --bd:#101a5c; --pill:rgba(40,53,147,.88); }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#3949ab; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#5c6bc0; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   #game { position:fixed; inset:0; display:block; touch-action:none; }
   .hidden { display:none !important; }
   #hud { position:fixed; left:0; right:0; top:0; padding:max(8px, env(safe-area-inset-top)) 10px 8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; z-index:2; }
@@ -787,7 +787,7 @@ const GAME = {
   start() { loadLevel(GAME.sel || 0); }, resize() { layout(); }, down, move, up,
   update(dt) { if (!Q) return; if (banner) { banner.t += dt; if (banner.t > 2) banner = null; } if (Q.type === 'spin' && !spinDrag) rot += (rotT - rot) * Math.min(1, dt * 6);
     if (wait) { wait -= dt; if (wait <= 0) { wait = 0; nextQ(); } } for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt; } parts = parts.filter(p => p.life > 0); },
-  draw(c, t) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3949ab'); g.addColorStop(1, '#1a237e'); c.fillStyle = g; c.fillRect(0, 0, W, H); if (!Q) return;
+  draw(c, t) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5c6bc0'); g.addColorStop(1, '#3949ab'); c.fillStyle = g; c.fillRect(0, 0, W, H); if (!Q) return;
     panel(c, 12, PR.y, W - 24, PR.h, '#fff', 16); const px = clamp(Math.min(W * 0.045, PR.h * 0.3), 15, 28); c.font = F(800, px); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; const ls = wrap(c, Q.prompt, W - 60), lh = px * 1.15; ls.forEach((l, i) => c.fillText(l, W / 2, PR.y + PR.h / 2 - (ls.length - 1) * lh / 2 + i * lh));
     if (Q.type === 'spin') drawSpin(c, t); else if (Q.type === 'scene') drawScene(c, t); else if (Q.type === 'dress') drawDress(c, t); else drawMC(c);
     BTN.forEach(b => drawBtn(c, b));
