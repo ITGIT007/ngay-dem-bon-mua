@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="fba28d406755">
+<meta name="build" content="e688003502b9">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2a3474">
 <title>Ngày Đêm Bốn Mùa – Quay Trái Đất</title>
@@ -71,12 +71,67 @@
 </style>
 </head>
 <body>
-<script>/* ===== Cảm giác app: màn khởi động, chuyển cảnh, báo bản mới, nút nảy, rung nhẹ, linh vật Bông ===== */
+<script>/* ===== Cảm giác app: màn khởi động, chuyển cảnh, báo bản mới, nút nảy, rung nhẹ, icon động từng game, bảng thiết lập, giảm tải cho điện thoại ===== */
 (function () {
   if (window.__apf) return; window.__apf = 1;
   const isHome = location.pathname === '/' || location.pathname === '/index.html' || /\/home\/?(index\.html)?$/.test(location.pathname);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SLUG = location.pathname.split('/').filter(Boolean)[0] || 'home';
+  const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+
+  /* ---- Giảm tải cho điện thoại, để trình duyệt không đóng trang giữa chừng ----
+     1. giới hạn độ phân giải khi vẽ (mắt thường không thấy khác), 2. không vẽ quá 60 hình/giây, mở bảng lâu thì 30,
+     3. trang bị đóng đột ngột: ghi lại, lần sau tự chạy nhẹ hơn và mở lại đúng màn đang chơi. */
+  if (!isHome) {
+    const RUN = 'apf_run_' + SLUG, old = LS.get(RUN, null), small = Math.min(screen.width, screen.height) < 1100 && matchMedia('(pointer: coarse)').matches;
+    LS.set(RUN, null);
+    if (old && old.t && Date.now() - old.t < 3 * 60e3) { const log = LS.get('apf_crash', []); log.unshift({ s: SLUG, t: old.t, secs: Math.round((old.t - old.t0) / 1000), lv: old.lv, cam: old.cam, dpr: old.dpr }); LS.set('apf_crash', log.slice(0, 12)); LS.set('apf_lite_' + SLUG, Date.now()); window.apfBack = old; }
+    const lite = Date.now() - LS.get('apf_lite_' + SLUG, 0) < 14 * 864e5;
+    if (small) { const real = window.devicePixelRatio || 1, cap = Math.min(real, lite ? 1.75 : 2.5); if (cap < real) try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => cap }); } catch (e) { } }
+    const raf0 = window.requestAnimationFrame.bind(window), Q = new Map(); let id = 0, on = false, last = 0, openAt = 0;
+    const run = t => { const scr = document.getElementById('screen'), open = scr && !scr.classList.contains('hidden'); if (!open) openAt = 0; else if (!openAt) openAt = t;
+      if (t - last < (open && t - openAt > 6000 ? 28 : 10.5)) return raf0(run);
+      last = t; on = false; const L = [...Q.values()]; Q.clear(); for (const f of L) try { f(t); } catch (e) { setTimeout(() => { throw e; }); } };
+    window.requestAnimationFrame = f => { Q.set(++id, f); if (!on) { on = true; raf0(run); } return id; };
+    window.cancelAnimationFrame = i => { Q.delete(i); };
+    const t0 = Date.now(); let left = false;
+    const beat = () => { if (left || document.hidden) return; let a = null, lv = null, cam = 0; try { a = app; } catch (e) { } try { lv = LV; } catch (e) { } try { cam = camReady ? 1 : 0; } catch (e) { }
+      LS.set(RUN, a === 'play' ? { t: Date.now(), t0, lv, cam, dpr: Math.round(window.devicePixelRatio * 100) / 100 } : null); };
+    setInterval(beat, 3000); addEventListener('pagehide', () => { left = true; LS.set(RUN, null); }); addEventListener('pageshow', () => { left = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) LS.set(RUN, null); });
+  }
+
   const css = `
+  .mrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+  .mrow .btn { margin: 0 !important; padding: 8px 4px !important; min-height: 44px; width: auto; font-size: 15px !important; display: flex; align-items: center; justify-content: center; gap: 5px; text-align: center; line-height: 1.2; white-space: normal; text-decoration: none; }
+  .mrow i { font-style: normal; } @media (max-height: 460px) and (orientation: landscape) {
+    #card:has(.mrow [data-act=set]) { padding-top: 8px !important; padding-bottom: 10px !important; width: min(720px, 96vw) !important; max-width: 96vw !important; max-height: 97vh !important; }
+    #card:has(.mrow [data-act=set]) h1 { font-size: 25px !important; margin: 0 0 4px !important; line-height: 1.15 !important; }
+    #card:has(.mrow [data-act=set]) h1 + .sub { display: none; }
+    #card:has(.mrow [data-act=set]) .lv { max-height: 118px !important; margin: 5px 0 !important; }
+    #card:has(.mrow [data-act=set]) .row { margin: 5px 0 0 !important; } #card:has(.mrow [data-act=set]) .row .btn { margin: 0 4px !important; padding: 7px 14px !important; }
+    .mrow { margin-top: 6px; } .mrow .btn { min-height: 38px; padding: 4px !important; font-size: 14px !important; } .mrow.m3 .btn { flex-direction: row; }
+  }
+  .mrow ~ details:not([open]), .howd.hid:not([open]) { display: none !important; }
+  .howd.hid > summary, .mrow ~ details > summary, .mrow ~ ul.how:not(.open) { display: none !important; }
+  @media (max-width: 460px) { .mrow { gap: 8px 6px; } .mrow .btn { padding: 6px 2px !important; font-size: 14.5px !important; } .mrow.m3 .btn { flex-direction: column; gap: 1px; } .mrow.m4 { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+  html.nohint #btnHint, html.nohint .hintui { display: none !important; }
+  #apfSet { position: fixed; inset: 0; z-index: 99970; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,14,24,.55); font-family: "Baloo 2", "Segoe UI", sans-serif; }
+  #apfSet .bx { width: min(380px, 100%); max-height: 90vh; overflow: auto; background: #fffaf0; color: #2a1c10; border: 3px solid #26213a; border-radius: 22px; box-shadow: 0 7px 0 #26213a; padding: 14px 16px 16px; animation: apfPop .3s cubic-bezier(.3,1.5,.5,1) both; }
+  #apfSet h3 { margin: 0 0 8px; font-size: 23px; font-weight: 800; text-align: center; }
+  #apfSet label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px; border-radius: 14px; background: #f3e6cd; margin-top: 8px; cursor: pointer; font-size: 17px; font-weight: 700; line-height: 1.2; text-align: left; }
+  #apfSet label > i { font-style: normal; font-size: 22px; } #apfSet label > span { flex: 1; } #apfSet small { display: block; font-size: 13.5px; font-weight: 600; color: #6b5337; }
+  #apfSet input { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 30px; margin: 0; border-radius: 99px; background: #b9a88f; position: relative; cursor: pointer; transition: background .15s; }
+  #apfSet input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .15s; } #apfSet input:checked { background: #2f9e5b; } #apfSet input:checked::after { transform: translateX(22px); }
+  #apfSet input:focus-visible, #apfSet button:focus-visible { outline: 3px solid #1577d2; outline-offset: 2px; }
+  #apfSet button { width: 100%; min-height: 46px; margin-top: 12px; border: 2.5px solid #26213a; border-radius: 14px; background: #ffd54f; color: #2a1700; font: 800 17px "Baloo 2", "Segoe UI", sans-serif; cursor: pointer; }
+  .apfI g { transform-box: fill-box; transform-origin: 50% 50%; }
+  .apfI .hop { animation: aiHop .8s ease-in-out infinite; } .apfI .spin { animation: aiSpin 3.2s linear infinite; } .apfI .swing { animation: aiSwing 1.1s ease-in-out infinite alternate; transform-origin: 50% 0; }
+  .apfI .tilt { animation: aiSwing .7s ease-in-out infinite alternate; transform-origin: 50% 100%; } .apfI .pulse { animation: aiPulse .9s ease-in-out infinite; } .apfI .drive { animation: aiDrive 2.4s ease-in-out infinite; }
+  .apfI .fall { animation: aiFall 1.4s ease-in infinite; } .apfI .rise { animation: aiRise 1.6s ease-out infinite; } .apfI .chop { animation: aiChop .7s ease-in-out infinite; } .apfI .blink { animation: aiBlink 1.2s ease-in-out infinite; } .apfI .shake { animation: aiShake .35s linear infinite; }
+  @keyframes aiHop { 50% { transform: translateY(-12px); } } @keyframes aiSpin { to { transform: rotate(360deg); } } @keyframes aiSwing { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } } @keyframes aiPulse { 50% { transform: scale(1.14); } }
+  @keyframes aiDrive { 0%, 100% { transform: translateX(-20px); } 50% { transform: translateX(20px); } } @keyframes aiFall { 0% { transform: translateY(-30px); opacity: 0; } 25%, 80% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+  @keyframes aiRise { 0% { transform: translateY(14px) scale(.7); opacity: 0; } 35%, 70% { opacity: 1; } 100% { transform: translateY(-24px) scale(1.1); opacity: 0; } } @keyframes aiChop { 50% { transform: translate(-7px, 8px) rotate(-24deg); } } @keyframes aiBlink { 50% { opacity: .15; } } @keyframes aiShake { 25% { transform: translateX(-2px) rotate(-3deg); } 75% { transform: translateX(2px) rotate(3deg); } }
   @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation: apfOut .2s ease both; } ::view-transition-new(root) { animation: apfIn .3s ease both; }
   @keyframes apfOut { to { opacity: 0; transform: scale(.985); } } @keyframes apfIn { from { opacity: 0; transform: scale(1.015); } }
@@ -108,27 +163,69 @@
   @media (prefers-reduced-motion: reduce) { *, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; transition: none !important; } }`;
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
-  /* ---- Linh vật Bông: chú gà con tròn màu vàng ---- */
-  const BONG = (eyes) => `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <ellipse cx="60" cy="112" rx="30" ry="6" fill="rgba(0,0,0,.18)"/>
-    <path d="M44 104 l-6 8 h12z M76 104 l-6 8 h12z" fill="#ff8f00" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M58 18 q-6 -12 4 -14 q-2 8 6 6 q-4 6 -10 8z" fill="#ffca28" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="60" cy="64" r="44" fill="#ffd54f" stroke="#26213a" stroke-width="4"/>
-    <path d="M20 66 q-12 -4 -10 12 q8 2 14 -4z M100 66 q12 -4 10 12 q-8 2 -14 -4z" fill="#ffca28" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/>
-    <ellipse cx="60" cy="84" rx="24" ry="16" fill="#fff3c4"/>
-    ${eyes === 'happy' ? '<path d="M36 56 q8 -10 16 0 M68 56 q8 -10 16 0" fill="none" stroke="#26213a" stroke-width="5" stroke-linecap="round"/>'
-      : '<circle cx="44" cy="56" r="7" fill="#26213a"/><circle cx="76" cy="56" r="7" fill="#26213a"/><circle cx="46" cy="53" r="2.4" fill="#fff"/><circle cx="78" cy="53" r="2.4" fill="#fff"/>'}
-    <circle cx="32" cy="70" r="6" fill="#ff8a80" opacity=".7"/><circle cx="88" cy="70" r="6" fill="#ff8a80" opacity=".7"/>
-    <path d="M52 66 l8 10 l8 -10z" fill="#ff8f00" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  /* ---- Icon động riêng của từng game: [màu nền, hình chính, cách động, x, y, cỡ, hình phụ, cách động, x, y, cỡ] ---- */
+  const ICON = {
+    'home': ['#ffd98a', '🎮', 'tilt', 60, 66, 58, '✨', 'blink', 92, 30, 26],
+    'am-nhac-ban-tay': ['#f3c6ff', '🎹', 'pulse', 58, 72, 54, '🎵', 'rise', 88, 36, 28],
+    'ban-do-kho-bau': ['#ffe0a3', '🗺️', '', 60, 68, 60, '🧭', 'swing', 86, 40, 32],
+    'ban-xe-tang': ['#c9d6a4', '🪖', 'hop', 56, 70, 56, '💥', 'pulse', 91, 38, 30],
+    'bang-chuyen-phan-loai': ['#bfe3ff', '📦', 'drive', 60, 50, 42, '♻️', 'spin', 60, 88, 34],
+    'bep-cua-ba': ['#ffd0b0', '🍲', '', 60, 74, 56, '🥄', 'chop', 82, 38, 32],
+    'bi-lan-me-cung': ['#f0cf9c', '🔵', 'drive', 60, 48, 32, '🪵', '', 60, 84, 44],
+    'can-thang-bang': ['#d6e6b8', '⚖️', 'tilt', 60, 64, 62, '🎃', 'hop', 90, 32, 24],
+    'cat-hoa-giay': ['#ffc4c4', '🌺', 'spin', 52, 68, 50, '✂️', 'chop', 87, 42, 36],
+    'cau-ca': ['#a9def5', '🎣', 'tilt', 50, 54, 50, '🐟', 'hop', 82, 86, 34],
+    'cau-thang-domino': ['#ffe6a8', '🔔', 'swing', 66, 48, 48, '🁫', 'tilt', 36, 80, 40],
+    'chem-hoa-qua': ['#c9f0b4', '🍉', 'shake', 54, 70, 54, '⚔️', 'chop', 88, 40, 34],
+    'chia-banh': ['#ffd3e2', '🍰', 'hop', 60, 68, 56, '🍴', 'chop', 92, 40, 28],
+    'chinh-ta-nhanh-tay': ['#fff0b8', '📖', '', 56, 76, 54, '✏️', 'chop', 84, 42, 36],
+    'cho-que': ['#ffdca8', '🧺', '', 56, 72, 54, '🪙', 'fall', 60, 38, 28],
+    'co-may-bi-an': ['#d5d9f2', '⚙️', 'spin', 50, 70, 52, '❓', 'pulse', 88, 38, 30],
+    'dao-vang-2': ['#ffe08a', '💎', 'pulse', 46, 80, 38, '⛏️', 'chop', 74, 48, 48],
+    'den-long-guong': ['#ffc9a8', '🏮', 'swing', 54, 64, 58, '✨', 'blink', 92, 40, 28],
+    'dong-ho-ga': ['#cfe4f5', '🚂', 'drive', 60, 84, 42, '⏰', 'shake', 60, 42, 40],
+    'dong-nuoc-gieng-lang': ['#b8e6f2', '🪣', '', 60, 80, 48, '💧', 'fall', 60, 42, 28],
+    'dua-xe': ['#d9dde6', '🏎️', 'drive', 60, 72, 50, '🏁', 'tilt', 88, 36, 28],
+    'gian-hang-may-rui': ['#ffcbe6', '🎡', 'spin', 54, 66, 56, '🎲', 'hop', 92, 88, 26],
+    'hoa-si-bong': ['#e3d2f5', '🖼️', '', 54, 68, 54, '🖌️', 'chop', 86, 44, 34],
+    'hung-trung': ['#ffe9a8', '🧺', '', 60, 84, 48, '🥚', 'fall', 60, 44, 28],
+    'kien-truc-su': ['#ffdcae', '🏠', '', 52, 78, 46, '🏗️', 'swing', 76, 46, 44],
+    'mach-nuoc': ['#b5e3d2', '🌱', 'tilt', 60, 84, 44, '💧', 'fall', 60, 44, 28],
+    'mam-ngu-qua': ['#ffe0a6', '🍊', 'hop', 42, 76, 38, '🍌', 'tilt', 78, 64, 44],
+    'mat-thu-tham-hiem': ['#f2dcae', '🔐', 'shake', 54, 72, 52, '🔍', 'drive', 72, 40, 32],
+    'may-tinh-cua-be': ['#c4dcff', '💻', '', 54, 68, 58, '🔧', 'chop', 90, 44, 32],
+    'ngay-dem-bon-mua': ['#c3d6ff', '🌍', 'spin', 54, 70, 52, '🌞', 'pulse', 92, 36, 30],
+    'ngo-ket-xe': ['#ffcfc4', '🚒', 'drive', 60, 80, 48, '🚦', 'blink', 60, 38, 32],
+    'nha-cua-tu': ['#d9f0c0', '🏡', '', 60, 76, 52, '💬', 'hop', 88, 38, 32],
+    'nha-kho': ['#e6d3b3', '🏭', '', 48, 70, 50, '📦', 'hop', 88, 80, 34],
+    'nha-khoa-hoc-nhi': ['#c6efe2', '🔬', '', 50, 66, 54, '🧪', 'tilt', 90, 72, 34],
+    'pho-den-ghi-nho': ['#ffd2a1', '🏮', 'blink', 38, 58, 42, '🏮', 'swing', 80, 66, 48],
+    'que-diem': ['#ffe3b0', '🔥', 'pulse', 78, 44, 34, '🧮', '', 50, 80, 42],
+    'robot-lap-trinh': ['#cfe0ea', '🤖', 'hop', 54, 72, 54, '⚡', 'blink', 94, 38, 28],
+    'rubik-cua-be': ['#ffe0b0', '🧩', 'spin', 60, 62, 54, '✨', 'blink', 92, 34, 26],
+    'tham-tu-vuon-thu': ['#d8ecb4', '🦁', '', 50, 74, 50, '🔎', 'drive', 74, 44, 38],
+    'thanh-pho-nho': ['#bfe6ff', '🏙️', '', 60, 66, 60, '🚕', 'drive', 60, 96, 24],
+    'theu-mot-net': ['#ffd0d8', '🧵', 'tilt', 48, 72, 46, '🪡', 'chop', 84, 46, 38],
+    'tho-moc-nhi': ['#f0d0a0', '🪵', '', 56, 82, 46, '🪚', 'drive', 60, 50, 42],
+    'tranh-bo-ruong': ['#d4ecaa', '🌾', 'tilt', 48, 68, 54, '🐲', 'hop', 86, 76, 38],
+    'tuan-tra-an-toan': ['#ffe39c', '🦺', '', 52, 72, 52, '🔦', 'swing', 90, 50, 34],
+    'vuon-rau': ['#cfeeb0', '🥕', 'hop', 44, 72, 44, '🥬', 'tilt', 82, 74, 42],
+    'xay-cau': ['#bfe0f5', '🌉', '', 60, 76, 56, '🚚', 'drive', 60, 40, 30],
+    'xep-hang-len-tau': ['#b9def2', '🚢', 'tilt', 60, 80, 52, '📦', 'fall', 60, 40, 28],
+    'xuong-lap-rap': ['#d8dfe6', '⚙️', 'spin', 48, 72, 46, '🔧', 'chop', 82, 48, 40]
+  };
+  /* tên hàm giữ như cũ để các game khỏi phải sửa; Rubik tự thay bằng khối Rubik có mặt cười */
+  const BONG = () => { const k = ICON[SLUG] || ICON.home, e = (h, m, x, y, z) => `<g class="${m}"><text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" dominant-baseline="central">${h}</text></g>`;
+    return `<svg class="apfI" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="overflow:visible"><circle cx="60" cy="62" r="54" fill="${k[0]}" stroke="#26213a" stroke-width="4"/><ellipse cx="44" cy="30" rx="20" ry="8" fill="#fff" opacity=".45" transform="rotate(-24 44 30)"/>${e(...k.slice(1, 6))}${e(...k.slice(6, 11))}</svg>`; };
   window.apfBong = BONG;
 
   /* ---- Màn khởi động ---- */
   let next = null; try { next = JSON.parse(sessionStorage.getItem('apfNext') || 'null'); sessionStorage.removeItem('apfNext'); } catch (e) { }
   const firstHome = isHome && !sessionStorage.getItem('apfSeen');
   if (!reduce && (firstHome || !isHome)) {
-    const title = (next && next.t) || (isHome ? 'Góc Game Cử Chỉ' : document.title.split(/\s[–-]\s/)[0]);
+    const title = (next && next.t) || (isHome ? 'Góc Game' : document.title.split(/\s[–-]\s/)[0]);
     const sp = document.createElement('div'); sp.id = 'apfSplash';
-    sp.innerHTML = `<div class="m">${BONG()}</div>${next && next.e ? `<div class="e">${next.e}</div>` : ''}<div class="t">${title.replace(/</g, '&lt;')}</div><div class="bar"><i></i></div>`;
+    sp.innerHTML = `<div class="m">${BONG()}</div><div class="t">${title.replace(/</g, '&lt;')}</div><div class="bar"><i></i></div>`;
     const put = () => document.body ? document.body.appendChild(sp) : document.documentElement.appendChild(sp); put();
     const t0 = performance.now(); let gone = false;
     const hide = () => { if (gone) return; gone = true; const wait = Math.max(0, (firstHome ? 900 : 450) - (performance.now() - t0)); setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, wait); };
@@ -195,12 +292,27 @@
   /* ---- Rung nhẹ (điện thoại Android) ---- */
   window.apfVibe = p => { try { if (localStorage.getItem('apf_vibe') !== '0' && navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
 
-  /* ---- Linh vật ăn mừng ---- */
+  /* ---- Icon của game nhảy ra ăn mừng ---- */
   let mT = null;
   window.apfCheer = (say) => { if (reduce) return; let m = document.getElementById('apfMascot');
     if (!m) { m = document.createElement('div'); m.id = 'apfMascot'; document.body.appendChild(m); }
-    m.innerHTML = BONG('happy') + `<span class="say">${say || 'Giỏi quá!'}</span>`; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
+    m.innerHTML = BONG('happy') + `<span class="say">${say || 'Chính xác!'}</span>`; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     clearTimeout(mT); mT = setTimeout(() => m.classList.remove('show'), 3200); };
+
+  /* ---- Thiết lập dùng chung ---- */
+  window.apfHintOn = () => { try { return localStorage.getItem('apf_hint') !== '0'; } catch (e) { return true; } };
+  window.apfSetHint = v => { try { localStorage.setItem('apf_hint', v ? '1' : '0'); } catch (e) { } document.documentElement.classList.toggle('nohint', !v); };
+  document.documentElement.classList.toggle('nohint', !apfHintOn());
+  /* rows: [icon, tên, đang bật?, đổi(v), ghi chú] ; hint: game có gợi ý thì thêm công tắc Gợi ý */
+  window.apfSettings = (rows, hint) => { const o = document.getElementById('apfSet'); if (o) o.remove(); rows = rows.slice();
+    if (hint) rows.push(['💡', 'Gợi ý', apfHintOn(), v => { apfSetHint(v); if (typeof hint === 'function') hint(v); }, 'Tắt: ẩn nút gợi ý, game không tự nhắc. Áp dụng cho mọi game.']);
+    const d = document.createElement('div'); d.id = 'apfSet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Thiết lập');
+    d.innerHTML = `<div class="bx"><h3>⚙️ Thiết lập</h3>${rows.map((r, i) => `<label><i>${r[0]}</i><span>${r[1]}${r[4] ? `<small>${r[4]}</small>` : ''}</span><input type="checkbox" role="switch" data-i="${i}" ${r[2] ? 'checked' : ''}></label>`).join('')}<button>Xong</button></div>`;
+    d.querySelectorAll('input').forEach(c => c.onchange = () => rows[+c.dataset.i][3](c.checked)); const close = () => { d.remove(); removeEventListener('keydown', esc, true); }, esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    d.querySelector('button').onclick = close; d.onclick = e => { if (e.target === d) close(); }; addEventListener('keydown', esc, true); document.body.appendChild(d); d.querySelector('button').focus({ preventScroll: true }); };
+  /* hàng nút cuối menu: 3 hoặc 4 ô đều nhau */
+  window.apfRow = (home, cls) => { const b = (a, i, t) => `<button class="btn ghost ${cls || ''}" data-act="${a}"><i>${i}</i>${t}</button>`; return `<div class="mrow ${home ? 'm4' : 'm3'}">${home ? `<a class="btn ghost ${cls || ''}" href="${home}"><i>🏠</i>Trang chủ</a>` : ''}${b('board', '🏆', 'Xếp hạng')}${b('set', '⚙️', 'Thiết lập')}${b('how', '❓', 'Cách chơi')}</div>`; };
+  window.apfHow = card => { const d = card.querySelector('details') || card.querySelector('ul.how'); if (!d) return; if (d.tagName === 'UL') d.open = d.classList.contains('open'); d.open = !d.open; if (d.tagName === 'UL') d.classList.toggle('open', d.open); if (d.open) d.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); };
 })();
 </script>
 <canvas id="game"></canvas>
@@ -273,7 +385,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const rint = (a, b) => Math.floor(rand(a, b + 1));
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function roundRect(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function roundRect(c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function escH(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 function shadeHex(h, k) { const n = parseInt(h.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return `rgb(${r | 0},${g | 0},${b | 0})`; }
 function mkCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; }
@@ -393,11 +505,15 @@ async function initCamera() {
   const vision = await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const o = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: GAME.hands || 1 });
   try { landmarker = await mod.HandLandmarker.createFromOptions(vision, o('GPU')); } catch (e) { landmarker = await mod.HandLandmarker.createFromOptions(vision, o('CPU')); }
-  camReady = true; $('cam').classList.remove('hidden'); requestAnimationFrame(camLoop);
+  camReady = true; $('cam').classList.remove('hidden'); if (!camRun) { camRun = true; requestAnimationFrame(camLoop); }
 }
+let camRun = false, camIdle = 0;
+/* đổi sang chuột / chạm: tắt hẳn camera và bộ nhận diện tay để trả lại bộ nhớ, pin */
+function stopCamera() { if (!camReady) return; camReady = false; hand.seen = false; hand.hands = []; try { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; } catch (e) { } try { landmarker.close(); } catch (e) { } landmarker = null; }
 const mapX = x => clamp((1 - x - 0.12) / 0.76, 0, 1) * W, mapY = y => clamp((y - 0.1) / 0.72, 0, 1) * H;
 function camLoop() {
-  requestAnimationFrame(camLoop);
+  if (!camReady) { camRun = false; return; } requestAnimationFrame(camLoop);
+  if (app !== 'play') { const n = performance.now(); if (n - camIdle < 500) return; camIdle = n; } // đang mở bảng: chỉ nhận diện 2 lần/giây
   if (window.__camSkip && __camSkip()) return;
   if (!camReady || video.readyState < 2 || video.currentTime === lastVT) return; lastVT = video.currentTime;
   let res; try { res = landmarker.detectForVideo(video, performance.now()); } catch (e) { return; }
@@ -424,6 +540,8 @@ function drawHandCursor(c) {
   c.strokeStyle = ptr.down ? '#ff5252' : '#fff'; c.beginPath(); c.arc(ptr.x, ptr.y, ptr.down ? r * 0.7 : r, 0, TAU); c.stroke(); c.fillStyle = ptr.down ? 'rgba(255,82,82,0.5)' : 'rgba(255,255,255,0.25)'; c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(ptr.x, ptr.y, 3 * U, 0, TAU); c.fill(); c.restore();
 }
+// chạm sát mép: chặn cử chỉ vuốt quay lại của Safari để không bị thoát khỏi game
+canvas.addEventListener('touchstart', e => { const x = e.touches[0] ? e.touches[0].clientX : 99; if (app === 'play' && e.cancelable && (x < 44 || x > W - 44)) e.preventDefault(); }, { passive: false });
 canvas.addEventListener('pointerdown', e => { audio(); startMusic(); if (ctlMode !== 'mouse' || app !== 'play') return; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); ptr.x = e.clientX; ptr.y = e.clientY; ptr.down = true; GAME.down && GAME.down(e.clientX, e.clientY, false, e); });
 canvas.addEventListener('pointermove', e => { if (ctlMode !== 'mouse') return; ptr.x = e.clientX; ptr.y = e.clientY; if (app === 'play') GAME.move && GAME.move(e.clientX, e.clientY, false, e); });
 canvas.addEventListener('pointerup', e => { if (ctlMode !== 'mouse') return; ptr.down = false; if (app === 'play') GAME.up && GAME.up(e.clientX, e.clientY, false, e); });
@@ -437,7 +555,7 @@ function armAuto() { const nx = card.querySelector('[data-act=next]'); if (!nx |
   const tick = () => { sp.textContent = `(tự qua sau ${n}s)`; if (n-- <= 0) { stopAuto(); if (!screenEl.classList.contains('hidden') && card.contains(nx)) nx.click(); } }; tick(); autoT = setInterval(tick, 1000);
   const cancel = e => { if (nx.contains(e.target)) return; stopAuto(); }; card.addEventListener('pointerdown', cancel, { once: true }); card.addEventListener('input', cancel, { once: true }); card.addEventListener('keydown', cancel, { once: true }); }
 function tidyCard() {
-  card.querySelectorAll('ul.how').forEach(u => { if (u.closest('details')) return; const d = document.createElement('details'); d.className = 'howd'; d.open = innerWidth >= 720 && innerHeight >= 820; d.innerHTML = '<summary>❓ Cách chơi</summary>'; u.replaceWith(d); d.appendChild(u); });
+  card.querySelectorAll('ul.how').forEach(u => { if (u.closest('details')) return; const d = document.createElement('details'); const hb = card.querySelector('[data-act=how]'); d.className = 'howd' + (hb ? ' hid' : ''); d.open = !hb && innerWidth >= 720 && innerHeight >= 820; d.innerHTML = '<summary>❓ Cách chơi</summary>'; u.replaceWith(d); d.appendChild(u); });
   const lv = card.querySelector('.lv'), cur = lv && lv.querySelector('.cur'); if (cur) requestAnimationFrame(() => { lv.style.scrollBehavior = 'auto'; lv.scrollTop = Math.max(0, cur.offsetTop - lv.offsetTop - lv.clientHeight / 2 + cur.offsetHeight / 2); lv.style.scrollBehavior = ''; });
 }
 function showCard(html) { stopAuto(); if (window.FX) FX.handStop(); card.innerHTML = html; screenEl.classList.remove('hidden'); card.scrollTop = 0; card.querySelectorAll('[data-act]').forEach(el => el.onclick = () => doAction(el.dataset.act, el)); const cb = $('optMusic'); if (cb) cb.onchange = () => setMusic(cb.checked); tidyCard(); if (GAME.chOf) setTimeout(kitLastCh, 0); setTimeout(armAuto, 0); }
@@ -458,18 +576,18 @@ function kitStarsSync() { try { if (!KPROG) return; const p = JSON.parse(localSt
   const slug = location.pathname.split('/').filter(Boolean)[0] || 'game', old = JSON.parse(localStorage.getItem('kstars_' + slug) || '{}');
   let nx = 0; while (st[nx] > 0) nx++; localStorage.setItem('kstars_' + slug, JSON.stringify({ got, max: KLV || old.max || 0, nx })); } catch (e) { } }
 let missN = 0, idleT = 0;
-function kitMiss() { if (window.apfVibe) apfVibe([35, 45, 35]); missN++; idleT = Math.max(idleT, 20); $('btnHint').classList.add('pulse'); if (missN >= 2) { missN = 0; setTimeout(kitNudge, 700); } }
+function kitMiss() { if (window.apfVibe) apfVibe([35, 45, 35]); missN++; idleT = Math.max(idleT, 20); if (!apfHintOn()) return; $('btnHint').classList.add('pulse'); if (missN >= 2) { missN = 0; setTimeout(kitNudge, 700); } }
 // gợi ý tự bật chỉ chỉ hướng, không làm hộ; bấm 💡 mới hiện cách làm (và màn đó tối đa 2 sao)
 let kitHinted = false, nudgeAt = 0;
-function kitNudge() { if (app !== 'play' || performance.now() - nudgeAt < 6000) return; nudgeAt = performance.now(); let n = null; try { n = GAME.nudge ? GAME.nudge() : null; } catch (e) { }
+function kitNudge() { if (!apfHintOn() || app !== 'play' || performance.now() - nudgeAt < 6000) return; nudgeAt = performance.now(); let n = null; try { n = GAME.nudge ? GAME.nudge() : null; } catch (e) { }
   toast('🤔 ' + (typeof n === 'string' && n ? n : 'Dừng lại một chút, quan sát thật kỹ rồi thử lại nhé!') + ' <small style="opacity:.75">(Cần thì bấm 💡)</small>', 5000); }
-function kitCap(s) { const r = kitHinted ? Math.min(s, 2) : s; if (window.apfCheer) setTimeout(() => { apfVibe([20, 40, 20, 40, 70]); apfCheer(r >= 3 ? 'Tuyệt vời! ⭐⭐⭐' : r === 2 ? 'Giỏi quá! ⭐⭐' : 'Cố lên nhé! ⭐'); }, 350); if (kitHinted && s > 2) setTimeout(() => toast('💡 Màn này đã dùng gợi ý nên được tối đa 2 sao. Chơi lại tự làm để lấy 3 sao nhé!', 4500), 900); kitHinted = false; return r; }
+function kitCap(s) { const r = kitHinted ? Math.min(s, 2) : s; if (window.apfCheer) setTimeout(() => { apfVibe([20, 40, 20, 40, 70]); apfCheer(r >= 3 ? 'Tuyệt vời! ⭐⭐⭐' : r === 2 ? 'Rất tốt! ⭐⭐' : 'Cố lên nhé! ⭐'); }, 350); if (kitHinted && s > 2) setTimeout(() => toast('💡 Màn này đã dùng gợi ý nên được tối đa 2 sao. Chơi lại tự làm để lấy 3 sao nhé!', 4500), 900); kitHinted = false; return r; }
 /* GAME.chOf(i) = chủ đề của màn i. Màn đầu của mỗi chủ đề luôn mở; trong một chủ đề thì mở dần. */
 function kitUnlocked(st, i) { if (i === 0 || st[i - 1] > 0 || st[i] > 0 || (i <= 4 && st[0] >= 3)) return true; if (!GAME.chOf) return false; const c = GAME.chOf(i); let j = i - 1; while (j >= 0 && GAME.chOf(j) !== c) j--; return j < 0 || st[j] > 0; }
 function kitPickCh() { const L = [...card.querySelectorAll('.lv [data-act=lv]:not(.hide):not(.lock)')], d = L.find(e => !(prog.stars[+e.dataset.i] > 0)) || L[0]; if (d && GAME.action) GAME.action('lv', d); }
 function kitLastCh() { if (!GAME.chOf || app === 'play' || screenEl.classList.contains('hidden') || !card.querySelector('.lv [data-act=lv]')) return; const k = loadLS(GAME.id + '_ch', { i: -1 }).i, b = card.querySelector(`.chs [data-act=chap][data-i="${k}"]`); if (!b) return; if (!b.classList.contains('on') || +GAME.chOf(GAME.sel || 0) !== k) GAME.action('chap', b); kitPickCh(); }
 function kitGood() { if (window.apfVibe) apfVibe(14); missN = 0; idleT = 0; $('btnHint').classList.remove('pulse'); }
-function showHint(auto) { if (app !== 'play') return; if (!auto) kitHinted = true; kitSfx.click(); $('btnHint').classList.remove('pulse'); idleT = 0;
+function showHint(auto) { if (app !== 'play' || !apfHintOn()) return; if (!auto) kitHinted = true; kitSfx.click(); $('btnHint').classList.remove('pulse'); idleT = 0;
   let h = GAME.hint ? GAME.hint() : GAME.tutorial ? GAME.tutorial() : null; if (h === false) return; if (typeof h === 'string') return toast('💡 ' + h, 5000);
   if (h && h.length && window.FX) { FX.hand(h, { loops: 2, icon: ctlMode === 'camera' ? '☝️' : '👆' }); if (auto) toast('💡 Gợi ý nhỏ đây!', 2200); }
   else toast('💡 Thử quan sát kỹ lại từng chi tiết nhé!', 3000); }
@@ -484,17 +602,21 @@ function submitScore(s, extra) {
   setTimeout(() => { const pn = $('pname'); if (pn) pn.oninput = () => { const v = pn.value.trim().slice(0, 16); entry.n = v || GAME.player || 'Người chơi'; prof.name = v; saveLS(GAME.id + '_board', board); saveLS(GAME.id + '_prof', prof); const td = card.querySelector('tr.me td:nth-child(2)'); if (td) td.textContent = entry.n; }; }, 0);
   return { html: `<p class="rank">🏆 Bạn đứng <b>hạng ${rank + 1}</b>! Tên: <input id="pname" maxlength="16" value="${escH(entry.n)}"></p>${boardTable(board.list.slice(0, 5), entry)}`, rank };
 }
-function menuButtons() { return `<div class="row play"><button class="btn" data-act="cam">📷 Bằng bàn tay</button><button class="btn alt" data-act="mouse">🖱 Chuột / chạm</button></div>
-  <div class="row sec"><button class="btn ghost" data-act="board">🏆 Xếp hạng</button>${HOME ? `<a class="btn ghost" href="${HOME}">🏠 Trang chủ</a>` : ''}<label class="opt"><input type="checkbox" id="optMusic" ${opts.music ? 'checked' : ''}> 🎵 Nhạc</label></div>`; }
+function menuButtons(extra) { return `<div class="row play"><button class="btn" data-act="cam">📷 Bằng bàn tay</button><button class="btn alt" data-act="mouse">🖱 Chuột / chạm</button></div>
+  ${extra ? `<div class="mrow m${(extra.match(/<button/g) || []).length}">${extra}</div>` : ''}${apfRow(HOME)}`; }
+function setMute(v) { if (muted !== v) $('btnMute').click(); }
+function showSettings() { apfSettings([['🎵', 'Nhạc nền', opts.music, v => { audio(); setMusic(v); }], ['🔊', 'Âm thanh', !muted, v => setMute(!v)]], v => { if (!v) { $('btnHint').classList.remove('pulse'); if (window.FX) FX.handStop(); } }); }
 function showMenu() { if (window.FX) { FX.ambStop(); FX.handStop(); } app = 'menu'; $('hud').classList.add('hidden'); GAME.menu ? GAME.menu() : showCard(`<h1>${GAME.title}</h1>${menuButtons()}`); kitStarsSync(); }
 function showBoard() { showCard(`<h2>🏆 Bảng xếp hạng</h2><p class="sub">${GAME.boardTitle || ''}</p>${boardTable(board.list.slice(0, 10))}<button class="btn" data-act="menu">‹ Quay lại</button>`); }
 let pendingStart = null;
 function doAction(act, el) {
-  audio(); kitSfx.click(); if (act !== 'resume' && act !== 'board') kitHinted = false;
+  audio(); kitSfx.click(); if (act !== 'resume' && act !== 'board' && act !== 'set' && act !== 'how') kitHinted = false;
   if (act === 'board') return showBoard();
   if (act === 'menu') return showMenu();
+  if (act === 'set') return showSettings();
+  if (act === 'how' && card.querySelector('details.howd')) return apfHow(card);
   if (act === 'resume') { app = 'play'; hideCard(); return; }
-  if (act === 'mouse') { ctlMode = 'mouse'; $('cam').classList.add('hidden'); return beginPlay(); }
+  if (act === 'mouse') { ctlMode = 'mouse'; stopCamera(); $('cam').classList.add('hidden'); return beginPlay(); }
   if (act === 'cam') {
     ctlMode = 'camera'; if (camReady) { $('cam').classList.remove('hidden'); return beginPlay(); }
     initCamera().then(() => { beginPlay(); toast(GAME.camHint || '☝️ Ngón trỏ di con trỏ · 🤏 chụm ngón cái và ngón trỏ (hoặc nắm tay) để bấm/cầm', 5000); }).catch(err => {
@@ -507,11 +629,10 @@ function doAction(act, el) {
   if (act === 'chap' && GAME.chOf && card.querySelector('.lv [data-act=lv]')) { saveLS(GAME.id + '_ch', { i: +el.dataset.i }); kitPickCh(); }
 }
 function beginPlay() { hideCard(); audio(); startMusic(); $('hud').classList.remove('hidden'); app = 'play'; GAME.start(); if (window.FX && GAME.amb) FX.amb(GAME.amb); if (window.FX && GAME.tutorial) FX.handOnce(GAME.id, GAME.tutorial, { icon: ctlMode === 'camera' ? '☝️' : '👆' }); }
-function pauseMenu() { if (app !== 'play') return; app = 'pause'; showCard(`<h2>⏸ Tạm dừng</h2><div class="row"><button class="btn" data-act="resume">▶ Tiếp tục</button>${GAME.pauseExtra ? GAME.pauseExtra() : ''}<button class="btn ghost" data-act="menu">☰ Menu</button></div><div class="pz"><button class="btn ghost" id="pzMusic">${opts.music ? '🎵 Nhạc: bật' : '🎵 Nhạc: tắt'}</button><button class="btn ghost" id="pzMute">${muted ? '🔇 Âm thanh: tắt' : '🔊 Âm thanh: bật'}</button></div>`);
-  const pm = $('pzMusic'), pu = $('pzMute'); if (pm) pm.onclick = () => { audio(); setMusic(!opts.music); pm.textContent = opts.music ? '🎵 Nhạc: bật' : '🎵 Nhạc: tắt'; }; if (pu) pu.onclick = () => { $('btnMute').click(); pu.textContent = muted ? '🔇 Âm thanh: tắt' : '🔊 Âm thanh: bật'; }; }
+function pauseMenu() { if (app !== 'play') return; app = 'pause'; showCard(`<h2>⏸ Tạm dừng</h2><div class="row"><button class="btn" data-act="resume">▶ Tiếp tục</button>${GAME.pauseExtra ? GAME.pauseExtra() : ''}<button class="btn ghost" data-act="menu">☰ Menu</button></div><div class="pz"><button class="btn ghost" data-act="set">⚙️ Thiết lập</button></div>`); }
 function setMusic(on, init) { opts.music = on; saveLS(GAME.id + '_opts', opts); const b = $('btnMusic'); b.style.opacity = on ? 1 : 0.45; const cb = $('optMusic'); if (cb) cb.checked = on; if (init) return; if (on) startMusic(); else stopMusic(); }
 $('btnMenu').onclick = pauseMenu; $('btnMusic').onclick = () => { audio(); setMusic(!opts.music); };
-$('btnMute').onclick = () => { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.05); $('btnMute').textContent = muted ? '🔇' : '🔊'; if (!muted) startMusic(); };
+$('btnMute').onclick = () => { muted = !muted; opts.mute = muted; saveLS(GAME.id + '_opts', opts); if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.05); $('btnMute').textContent = muted ? '🔇' : '🔊'; if (!muted) startMusic(); };
 $('btnFull').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); };
 function resize() { DPR = Math.min(window.devicePixelRatio || 1, 3); W = window.innerWidth; H = window.innerHeight; canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; U = clamp(Math.min(W / 1000, H / 700), 0.45, 1.6); GAME.resize && GAME.resize(); }
 let lastT = performance.now();
@@ -522,14 +643,16 @@ function frame(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); GAME.draw(ctx, now / 1000); drawHandCursor(ctx);
 }
 $('btnHint').onclick = () => showHint(false);
-setInterval(() => { if (app === 'play') { idleT++; if (idleT === 45) $('btnHint').classList.add('pulse'); } }, 1000);
+setInterval(() => { if (app === 'play') { idleT++; if (idleT === 45 && apfHintOn()) $('btnHint').classList.add('pulse'); } }, 1000);
 document.addEventListener('pointerdown', () => { if (idleT < 45) idleT = Math.min(idleT, 20); }, true);
 function kitWrap() { try { const w = (o, k, f) => { const g = o[k]; if (typeof g === 'function' && !g._kw) { o[k] = function () { f(); return g.apply(this, arguments); }; o[k]._kw = 1; } };
   w(kitSfx, 'fail', kitMiss); if (typeof sfx !== 'undefined' && sfx) for (const k of Object.keys(sfx)) if (/^(bad|wrong|wrongNote|fail|err|buzz|miss|oops)$/i.test(k)) w(sfx, k, kitMiss);
   if (window.FX) w(FX, 'progress', kitGood);
   const st0 = GAME.start; GAME.start = function () { kitGood(); kitHinted = false; return st0.apply(this, arguments); };
   if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { }); } catch (e) { } }
-function boot() { if (!document.fullscreenEnabled) document.body.classList.add('nofs'); kitWrap(); opts = loadLS(GAME.id + '_opts', { music: true }); prof = loadLS(GAME.id + '_prof', { name: '' }); board = loadLS(GAME.id + '_board', { list: [] }); setMusic(opts.music, true); window.addEventListener('resize', resize); resize(); showMenu(); requestAnimationFrame(frame); document.addEventListener('pointerdown', () => { if (audio()) startMusic(); }, { once: true }); }
+/* trang vừa bị trình duyệt đóng đột ngột: chọn sẵn đúng màn đang chơi */
+function kitBack() { const b = window.apfBack; if (!b) return; const e = b.lv != null && card.querySelector(`.lv [data-act=lv][data-i="${+b.lv}"]:not(.lock)`); if (e && GAME.action) GAME.action('lv', e); toast(`Trình duyệt vừa tải lại trang. ${e ? `Đã chọn sẵn màn ${+b.lv + 1}, bấm chơi để tiếp tục.` : 'Bấm chơi để tiếp tục.'}`, 4500); }
+function boot() { if (!document.fullscreenEnabled) document.body.classList.add('nofs'); kitWrap(); opts = loadLS(GAME.id + '_opts', { music: true }); prof = loadLS(GAME.id + '_prof', { name: '' }); board = loadLS(GAME.id + '_board', { list: [] }); if (opts.mute) { muted = true; $('btnMute').textContent = '🔇'; } setMusic(opts.music, true); window.addEventListener('resize', resize); resize(); showMenu(); kitBack(); requestAnimationFrame(frame); document.addEventListener('pointerdown', () => { if (audio()) startMusic(); }, { once: true }); }
 </script>
 <script>
 /* ===== FX: tay ảo hướng dẫn, ăn mừng khi thắng, giai điệu tiến bộ, âm thanh nền (dùng chung) ===== */
@@ -584,11 +707,11 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
       if (p.y > H + 60 || p.y < -80) p.dead = true;
     }
     parts = parts.filter(p => !p.dead);
-    if (parts.length || performance.now() < endT) raf = requestAnimationFrame(frame); else { raf = 0; cx.clearRect(0, 0, W, H); }
+    if (parts.length || performance.now() < endT) raf = requestAnimationFrame(frame); else { raf = 0; cv.width = cv.height = 1; /* trả lại bộ nhớ */ }
   }
   // kind: fireworks | confetti | lanterns | bubbles | petals | leaves | coins | stars
   FX.celebrate = function (kind, secs) { ensure(); fit(); kindNow = kind || 'confetti'; endT = performance.now() + (secs || 3.5) * 1000; if (kind === 'fireworks') for (let i = 0; i < 3; i++) setTimeout(() => spawn('fireworks'), i * 220); if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
-  window.addEventListener('resize', () => { if (cv) fit(); });
+  window.addEventListener('resize', () => { if (cv && raf) fit(); });
 
   /* ---------- tay ảo hướng dẫn (chỉ hiện lần đầu) ---------- */
   // steps: [{ from:[x,y] | ()=>[x,y], to?:[x,y] | fn, text, kind:'tap'|'drag'|'pinch' }]
@@ -649,7 +772,7 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
 'use strict';
 /* =====================================================================
    NGÀY ĐÊM BỐN MÙA – Tự nhiên và Xã hội lớp 3. Quay Trái Đất thật, dời Mặt
-   Trời, Mặt Trăng và xem làng quê của Bông đổi theo: sáng, trưa, chiều, tối,
+   Trời, Mặt Trăng và xem làng quê của Thỏ đổi theo: sáng, trưa, chiều, tối,
    bốn mùa miền Bắc, hai mùa miền Nam. 40 màn, 5 chương, làm bằng tay.
    ===================================================================== */
 const RAD = Math.PI / 180, SK = ['xuan', 'ha', 'thu', 'dong'], SOUTH = s => s === 'mua' || s === 'kho';
@@ -777,7 +900,7 @@ function litPath(c, r, ph) { const k = Math.cos(ph * TAU), R = ph <= .5; c.begin
 function moonDisc(c, x, y, r, ph, rot, dark) { const M = moonTex(); c.save(); c.translate(x, y); c.rotate(rot || 0); c.globalAlpha *= dark == null ? .16 : dark; c.drawImage(M.d, -r, -r, r * 2, r * 2); c.globalAlpha /= dark == null ? .16 : dark; litPath(c, r, ph); c.clip(); c.drawImage(M.d, -r, -r, r * 2, r * 2); c.restore(); }
 function space(c, R) { const s = spr('space', R.w, R.h, (g, w, h) => { g.fillStyle = lg(g, 0, 0, w, h, '#070b24', '#0d1338', '#060818'); g.fillRect(0, 0, w, h); const r = mulberry(21); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (.2 + .5 * x / w) + (r() - .5) * h * .3, q = 30 + r() * 90; g.fillStyle = rg(g, x, y, q, ['rgba(90,80,170,.10)', 'rgba(60,110,180,.08)', 'rgba(170,90,150,.06)'][i % 3], 'rgba(0,0,0,0)'); g.fillRect(x - q, y - q, q * 2, q * 2); } for (let i = 0; i < w * h / 900; i++) { const a = r(); g.fillStyle = `rgba(${200 + r() * 55 | 0},${215 + r() * 40 | 0},255,${.25 + a * .7})`; const q = .4 + r() * r() * r() * 1.5; ell(g, r() * w, r() * h, q, q); g.fill(); } }); c.drawImage(s.d, R.x, R.y, R.w, R.h); }
 
-/* ================= Làng của Bông ================= */
+/* ================= Làng của Thỏ ================= */
 const PALS = {
   xuan: { mt: ['#a9c2cf', '#86a9b0', '#6d9a86'], f: ['#c3dd86', '#7dbb42'], r: ['#a5dc58', '#4f9a2c'], y: ['#c9a26f', '#96703f'], gr: ['#86bd4c', '#4f8a2c'] },
   ha: { mt: ['#8fb6c8', '#5f93a0', '#3f7f5e'], f: ['#9fd068', '#4b9a34'], r: ['#74c044', '#2f7a24'], y: ['#d3a86c', '#a2733c'], gr: ['#64ab3c', '#2f7426'] },
@@ -892,7 +1015,7 @@ function weatherFx(c, R, V, t, u, L, wx) {
   if (L.n > .3 && (S === 'ha' || S === 'thu' || S === 'xuan' || S === 'mua') && wx !== 'mua') for (let i = 0; i < 18 * A; i++) { const a = Math.max(0, Math.sin(t * (1 + hsh(i) * .8) + i * 3)) * L.n; if (a < .05) continue; const X = x + w * (.06 + hsh(i + 4) * .88) + Math.sin(t * .4 + i * 2) * 30 * u, Y = y + h * (.58 + hsh(i + 8) * .34) + Math.cos(t * .5 + i) * 14 * u; glow(c, X, Y, 13 * u, '190,255,90', a); c.fillStyle = `rgba(250,255,190,${a})`; ell(c, X, Y, 1.5 * u, 1.5 * u); c.fill(); }
 }
 /* ---------------- cả khung làng ---------------- */
-// V: {h giờ, dec, lat, seas, wx, ph, b: Bông {eye, wear, prop}|null, ex: [[tên hình, x, y, cỡ]], noobj, nosh}
+// V: {h giờ, dec, lat, seas, wx, ph, b: Thỏ {eye, wear, prop}|null, ex: [[tên hình, x, y, cỡ]], noobj, nosh}
 function vGeom(R) { const u = Math.min(R.h / 400, R.w / 520), nar = R.w < R.h * 1.15; return { u, tree: [R.x + R.w * (nar ? .2 : .2), R.y + R.h * .8, 220 * u, 236 * u], house: [R.x + R.w * (nar ? .7 : .69), R.y + R.h * .775, 250 * u, 168 * u], stack: [R.x + R.w * .93, R.y + R.h * .83, 78 * u, 92 * u], jar: [R.x + R.w * .69 - 140 * u, R.y + R.h * .8, 34 * u, 40 * u], bong: [R.x + R.w * .45, R.y + R.h * .93, 88 * u] }; }
 function village(c, R, V, t, o) {
   o = o || {}; const S = V.seas || 'xuan', lat = V.lat == null ? (SOUTH(S) ? 10 : S === 'peru' ? -12 : 21) : V.lat, wx = wxOf(V), cl = CLOUDY[wx], s = sunAt(V.h, V.dec, lat), L = lightOf(s.U, cl), G = vGeom(R), u = G.u;
@@ -918,7 +1041,7 @@ const autoB = (V, L) => V.h > 21.4 || V.h < 5 ? { eye: 'ngu' } : { eye: 'mo', wa
 function zzz(c, x, y, u, t) { c.fillStyle = '#e8eeff'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < 3; i++) { const q = (t * .4 + i / 3) % 1; c.globalAlpha = Math.sin(q * Math.PI); c.font = F(800, (12 + q * 12) * Math.max(.7, u)); c.fillText('z', x + q * 26 * u + Math.sin(q * 6) * 4 * u, y - q * 40 * u); } c.globalAlpha = 1; }
 function plate(c, txt, x, y, px, al, bg, fg) { c.font = F(800, px); c.textBaseline = 'middle'; const w = c.measureText(txt).width + px * 1.1, X = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; c.fillStyle = bg || 'rgba(16,20,52,.72)'; roundRect(c, X, y - px * .78, w, px * 1.56, px * .78); c.fill(); c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.fillText(txt, X + w / 2, y + px * .04); return w; }
 
-/* ================= Bông và quần áo: hệ toạ độ 100 đơn vị, chân ở (0,0), thân tròn tâm (0,-50) bán kính 38 ================= */
+/* ================= Thỏ và quần áo: hệ toạ độ 100 đơn vị, chân ở (0,0), thân tròn tâm (0,-50) bán kính 38 ================= */
 const st2 = (g, w, col) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
 const BODY = g => { g.beginPath(); g.arc(0, -50, 40, 0, TAU); };
 const torso = (g, y0, y1, fill) => { g.save(); BODY(g); g.clip(); g.fillStyle = fill; g.beginPath(); g.moveTo(-44, y0); g.quadraticCurveTo(0, y0 + 9, 44, y0); g.lineTo(44, y1); g.quadraticCurveTo(0, y1 + 8, -44, y1); g.fill(); };
@@ -941,15 +1064,15 @@ const WEAR = { // [vẽ, khung bao để làm hình nhỏ]
 };
 const WORD = ['tat', 'ung', 'tong', 'dui', 'coc', 'balo', 'aokhoac', 'aomua', 'khan', 'gang'], WTOP = ['kinh', 'mulen', 'mu', 'binh', 'o'];
 function bongShape(g, eye, wear, wave) {
-  const has = k => wear.includes(k); g.strokeStyle = '#f08a12'; g.lineWidth = 5; for (const s of [-1, 1]) { line(g, s * 13, -16, s * 13, -2); g.lineWidth = 3.6; line(g, s * 13, -2, s * 13 + 8, 1); line(g, s * 13, -2, s * 13 - 6, 1); line(g, s * 13, -2, s * 13 + 1, 2); g.lineWidth = 5; }
-  g.fillStyle = '#e9a51e'; for (const [a, l] of [[-.5, 13], [0, 17], [.5, 12]]) { g.beginPath(); g.moveTo(-5, -84); g.quadraticCurveTo(a * 22, -94, a * 30, -86 - l); g.quadraticCurveTo(a * 34 + 4, -92, 6, -84); g.fill(); }
-  g.fillStyle = rg(g, -12, -66, 62, '#fff6b4', '#ffdc52', '#f7b62a', '#d98a12'); g.beginPath(); g.arc(0, -50, 38, 0, TAU); g.fill(); const R = mulberry(6); g.lineWidth = 1.5; for (let i = 0; i < 120; i++) { const a = R() * TAU, q = 24 + R() * 14, x = Math.cos(a) * q, y = -50 + Math.sin(a) * q; g.strokeStyle = R() < .5 ? 'rgba(255,244,170,.6)' : 'rgba(205,125,16,.28)'; line(g, x, y, x + Math.cos(a) * 4, y + Math.sin(a) * 4 + 1.4); }
-  g.fillStyle = 'rgba(255,248,210,.75)'; ell(g, 0, -30, 21, 14); g.fill();
-  for (const s of [-1, 1]) { g.save(); g.translate(s * 35, -46); g.rotate(wave && s > 0 ? -2.3 : s * -.42); g.fillStyle = lg(g, -8, 0, 8, 20, '#ffd84a', '#eda21c'); g.beginPath(); g.moveTo(-7, -4); g.quadraticCurveTo(-12, 16, 0, 26); g.quadraticCurveTo(12, 16, 8, -4); g.fill(); g.strokeStyle = 'rgba(190,110,10,.5)'; g.lineWidth = 1.4; for (const x of [-3, 2]) line(g, x, 12, x + .5, 22); g.restore(); }
+  const has = k => wear.includes(k); for (const s of [-1, 1]) { g.fillStyle = lg(g, 0, -12, 0, 3, '#fffaf4', '#d9cdc4'); ell(g, s * 14, -4, 12, 7); g.fill(); g.strokeStyle = 'rgba(120,95,85,.45)'; g.lineWidth = 1.2; line(g, s * 14 - 3, -1, s * 14 - 3, 2); line(g, s * 14 + 3, -1, s * 14 + 3, 2); }
+  for (const s of [-1, 1]) { g.save(); g.translate(s * 15, -80); g.rotate(s * .2); g.fillStyle = lg(g, -9, 0, 9, 0, '#fffdf8', '#dccfc5'); ell(g, 0, -20, 9, 25); g.fill(); g.fillStyle = '#f7b3b8'; ell(g, 0, -19, 4.6, 18); g.fill(); g.restore(); }
+  g.fillStyle = rg(g, -12, -66, 62, '#ffffff', '#f8f1ea', '#e3d6cb', '#c2b0a4'); g.beginPath(); g.arc(0, -50, 38, 0, TAU); g.fill(); const R = mulberry(6); g.lineWidth = 1.5; for (let i = 0; i < 120; i++) { const a = R() * TAU, q = 24 + R() * 14, x = Math.cos(a) * q, y = -50 + Math.sin(a) * q; g.strokeStyle = R() < .5 ? 'rgba(255,255,255,.7)' : 'rgba(150,125,112,.22)'; line(g, x, y, x + Math.cos(a) * 4, y + Math.sin(a) * 4 + 1.4); }
+  g.fillStyle = 'rgba(255,255,255,.8)'; ell(g, 0, -30, 21, 14); g.fill();
+  for (const s of [-1, 1]) { g.save(); g.translate(s * 35, -46); g.rotate(wave && s > 0 ? -2.3 : s * -.42); g.fillStyle = lg(g, -8, 0, 8, 20, '#fffaf4', '#d6c8bd'); g.beginPath(); g.moveTo(-6, -4); g.quadraticCurveTo(-10, 16, 0, 25); g.quadraticCurveTo(10, 16, 7, -4); g.fill(); g.restore(); }
   for (const k of WORD) if (has(k)) WEAR[k][0](g);
   g.fillStyle = 'rgba(255,120,96,.42)'; ell(g, -25, -50, 6.5, 4.6); g.fill(); ell(g, 25, -50, 6.5, 4.6); g.fill(); g.strokeStyle = g.fillStyle = '#231a26'; g.lineWidth = 3;
   for (const s of [-1, 1]) if (eye === 'mo') { g.fillStyle = '#231a26'; ell(g, s * 15, -61, 5.4, 6.6); g.fill(); g.fillStyle = '#fff'; ell(g, s * 15 + 1.8, -63.6, 2, 2.2); g.fill(); ell(g, s * 15 - 1.6, -58.6, 1, 1); g.fill(); } else { g.beginPath(); if (eye === 'vui') { g.moveTo(s * 15 - 6, -59); g.quadraticCurveTo(s * 15, -68, s * 15 + 6, -59); } else if (eye === 'ngu') { g.moveTo(s * 15 - 6, -62); g.quadraticCurveTo(s * 15, -56, s * 15 + 6, -62); } else { g.moveTo(s * 15 - 5, -64 - s * 2); g.lineTo(s * 15 + 5, -64 + s * 2); } g.stroke(); if (eye === 'buon') { g.fillStyle = '#231a26'; ell(g, s * 15, -58.6, 3.6, 4.2); g.fill(); } }
-  g.fillStyle = lg(g, 0, -56, 0, -40, '#ffb03a', '#e8740c'); g.beginPath(); g.moveTo(-9, -53); g.quadraticCurveTo(0, -59, 9, -53); g.quadraticCurveTo(4, -43, 0, -42); g.quadraticCurveTo(-4, -43, -9, -53); g.fill(); g.strokeStyle = 'rgba(130,50,0,.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-8, -52); g.quadraticCurveTo(0, -47, 8, -52); g.stroke();
+  g.strokeStyle = '#5a4038'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, -50); g.lineTo(0, -46); g.moveTo(-6, -46); g.quadraticCurveTo(-3, -41, 0, -46); g.quadraticCurveTo(3, -41, 6, -46); g.stroke(); g.fillStyle = '#f08a96'; g.beginPath(); g.moveTo(-5, -54); g.quadraticCurveTo(0, -57, 5, -54); g.quadraticCurveTo(3, -49, 0, -49); g.quadraticCurveTo(-3, -49, -5, -54); g.fill();
   for (const k of WTOP) if (has(k)) WEAR[k][0](g);
 }
 // o: {eye, wear, wave, lanh, nong}; s: chiều cao phần thân (px cho 100 đơn vị)
@@ -1024,7 +1147,7 @@ const MC = {
     ['Vì sao có ngày và đêm?', ['Vì Trái Đất tự quay quanh mình', 'Vì Mặt Trời tắt vào buổi tối', 'Vì mây che kín Mặt Trời'], 'Trái Đất hình cầu và luôn tự quay. Phía được Mặt Trời chiếu sáng là ban ngày, phía kia là ban đêm.'],
     ['Trái Đất tự quay một vòng quanh mình hết bao lâu?', ['Một ngày đêm (24 giờ)', 'Một giờ', 'Một năm'], 'Trái Đất tự quay một vòng hết khoảng 24 giờ, đó là một ngày đêm.'],
     ['Cùng một lúc, trên Trái Đất có…', ['Một nửa là ngày, một nửa là đêm', 'Chỗ nào cũng là ban ngày', 'Chỗ nào cũng là ban đêm'], 'Mặt Trời chỉ chiếu sáng được một nửa Trái Đất, nửa kia là ban đêm.'],
-    ['Việc nào em thường làm vào ban đêm?', ['Ngủ', 'Đi học ở trường', 'Phơi quần áo'], 'Ban đêm trời tối, mọi người nghỉ ngơi, ngủ để lấy sức.'],
+    ['Việc nào thường làm vào ban đêm?', ['Ngủ', 'Đi học ở trường', 'Phơi quần áo'], 'Ban đêm trời tối, mọi người nghỉ ngơi, ngủ để lấy sức.'],
     ['Việc nào thường làm vào ban ngày?', ['Phơi quần áo', 'Ngắm sao', 'Ngủ say'], 'Phơi quần áo cần có nắng của Mặt Trời vào ban ngày.'],
     ['Con vật nào thường đi kiếm ăn vào ban đêm?', ['Cú mèo', 'Gà trống', 'Con trâu'], 'Cú mèo có đôi mắt to, nhìn rõ trong đêm để bắt chuột.'],
     ['Con vật nào hay gáy vào sáng sớm?', ['Gà trống', 'Cú mèo', 'Con dơi'], 'Gà trống thường gáy vào sáng sớm, lúc trời vừa hửng sáng.'],
@@ -1032,12 +1155,12 @@ const MC = {
   dir: [
     ['Mặt Trời mọc ở hướng nào?', ['Đông', 'Tây', 'Nam', 'Bắc'], 'Mặt Trời mọc ở hướng Đông.'],
     ['Mặt Trời lặn ở hướng nào?', ['Tây', 'Đông', 'Nam', 'Bắc'], 'Mặt Trời lặn ở hướng Tây.'],
-    ['Buổi trưa, Mặt Trời ở đâu trên bầu trời?', ['Trên cao, gần đỉnh đầu', 'Sát chân trời phía Đông', 'Sát chân trời phía Tây'], 'Giữa trưa Mặt Trời lên cao nhất, bóng của em ngắn nhất.'],
-    ['Buổi sáng, bóng của em đổ về phía nào?', ['Phía Tây', 'Phía Đông'], 'Buổi sáng Mặt Trời ở phía Đông, nên bóng đổ ngược lại về phía Tây.'],
-    ['Buổi chiều, bóng của em đổ về phía nào?', ['Phía Đông', 'Phía Tây'], 'Buổi chiều Mặt Trời ở phía Tây, nên bóng đổ ngược lại về phía Đông.'],
+    ['Buổi trưa, Mặt Trời ở đâu trên bầu trời?', ['Trên cao, gần đỉnh đầu', 'Sát chân trời phía Đông', 'Sát chân trời phía Tây'], 'Giữa trưa Mặt Trời lên cao nhất, bóng người ngắn nhất.'],
+    ['Buổi sáng, bóng người đổ về phía nào?', ['Phía Tây', 'Phía Đông'], 'Buổi sáng Mặt Trời ở phía Đông, nên bóng đổ ngược lại về phía Tây.'],
+    ['Buổi chiều, bóng người đổ về phía nào?', ['Phía Đông', 'Phía Tây'], 'Buổi chiều Mặt Trời ở phía Tây, nên bóng đổ ngược lại về phía Đông.'],
     ['Bình minh là lúc nào?', ['Lúc Mặt Trời mọc', 'Lúc Mặt Trời lặn', 'Lúc nửa đêm'], 'Bình minh là lúc Mặt Trời vừa mọc, trời bắt đầu sáng.'],
     ['Hoàng hôn là lúc nào?', ['Lúc Mặt Trời lặn', 'Lúc Mặt Trời mọc', 'Lúc giữa trưa'], 'Hoàng hôn là lúc Mặt Trời lặn, trời bắt đầu tối.'],
-    ['Khi nhà em đang là ban ngày, phía bên kia Trái Đất là…', ['Ban đêm', 'Cũng là ban ngày'], 'Phía bên kia quay lưng lại Mặt Trời nên đang là ban đêm.']],
+    ['Khi nhà mình đang là ban ngày, phía bên kia Trái Đất là…', ['Ban đêm', 'Cũng là ban ngày'], 'Phía bên kia quay lưng lại Mặt Trời nên đang là ban đêm.']],
   ss: [
     ['Miền Bắc nước ta có mấy mùa?', ['4 mùa: xuân, hạ, thu, đông', '2 mùa: mùa mưa và mùa khô', 'Chỉ có 1 mùa'], 'Miền Bắc có bốn mùa: xuân, hạ, thu, đông.'],
     ['Sau mùa xuân là mùa nào?', ['Mùa hạ', 'Mùa thu', 'Mùa đông'], 'Thứ tự các mùa: xuân, hạ, thu, đông, rồi lại đến xuân.'],
@@ -1054,11 +1177,11 @@ const MC = {
     ['Miền Nam nước ta có mấy mùa?', ['2 mùa: mùa mưa và mùa khô', '4 mùa: xuân, hạ, thu, đông', 'Chỉ có mùa đông'], 'Miền Nam nóng quanh năm, có hai mùa: mùa mưa và mùa khô.'],
     ['Mùa mưa ở miền Nam thường thế nào?', ['Hay có mưa rào to rồi tạnh nhanh', 'Trời rét buốt, phải mặc áo bông', 'Không mưa giọt nào'], 'Mùa mưa ở miền Nam hay có những cơn mưa rào, mưa to rồi tạnh nhanh.'],
     ['Mùa khô ở miền Nam thường thế nào?', ['Ít mưa, trời nắng nóng', 'Mưa suốt ngày đêm', 'Có tuyết rơi'], 'Mùa khô ít mưa, trời nắng nóng.'],
-    ['Mùa mưa, em cần mang gì khi đi học?', ['Áo mưa hoặc ô', 'Khăn len, găng tay', 'Kính bơi'], 'Áo mưa, ô giúp em không bị ướt, không bị cảm.'],
-    ['Mùa khô nắng nóng, em cần làm gì?', ['Uống đủ nước, đội mũ khi ra nắng', 'Mặc áo bông dày', 'Nhịn uống nước'], 'Uống đủ nước và đội mũ giúp em không bị say nắng.'],
+    ['Mùa mưa cần mang gì khi đi học?', ['Áo mưa hoặc ô', 'Khăn len, găng tay', 'Kính bơi'], 'Áo mưa, ô giúp không bị ướt, không bị cảm.'],
+    ['Mùa khô nắng nóng cần làm gì?', ['Uống đủ nước, đội mũ khi ra nắng', 'Mặc áo bông dày', 'Nhịn uống nước'], 'Uống đủ nước và đội mũ giúp không bị say nắng.'],
     ['Thời tiết miền Nam thế nào?', ['Nóng quanh năm', 'Lạnh quanh năm', 'Có mùa đông rét buốt'], 'Miền Nam nóng quanh năm, không có mùa đông lạnh.'],
-    ['Mùa đông ở miền Bắc, em cần làm gì?', ['Mặc ấm, quàng khăn khi ra ngoài', 'Tắm nước lạnh ngoài trời', 'Mặc áo cộc tay'], 'Trời rét cần giữ ấm để không bị cảm lạnh, viêm họng.'],
-    ['Mùa hè, em cần làm gì khi ra nắng?', ['Đội mũ, uống đủ nước', 'Mặc áo khoác dày', 'Chơi giữa trưa nắng thật lâu'], 'Đội mũ và uống đủ nước giúp em không bị say nắng.']]
+    ['Mùa đông ở miền Bắc cần làm gì?', ['Mặc ấm, quàng khăn khi ra ngoài', 'Tắm nước lạnh ngoài trời', 'Mặc áo cộc tay'], 'Trời rét cần giữ ấm để không bị cảm lạnh, viêm họng.'],
+    ['Mùa hè cần làm gì khi ra nắng?', ['Đội mũ, uống đủ nước', 'Mặc áo khoác dày', 'Chơi giữa trưa nắng thật lâu'], 'Đội mũ và uống đủ nước giúp không bị say nắng.']]
 };
 const SEASON_WHY = 'Trục Trái Đất nghiêng. Khi đi quanh Mặt Trời, lúc nửa cầu Bắc nghiêng về phía Mặt Trời thì nắng chiếu gần thẳng, trời nóng; lúc nghiêng ra xa thì nắng chiếu xiên, trời lạnh.';
 MC.ss.push(['Vì sao một năm có các mùa?', ['Vì trục Trái Đất nghiêng khi quay quanh Mặt Trời', 'Vì Trái Đất lúc gần, lúc xa Mặt Trời', 'Vì Mặt Trời lúc nóng, lúc nguội'], 'Trục Trái Đất nghiêng nên nắng chiếu lúc gần thẳng, lúc xiên. Không phải do gần hay xa: Trái Đất gần Mặt Trời nhất vào tháng 1, đúng mùa đông nước ta!']);
@@ -1069,9 +1192,9 @@ const THING = {
   cuoc: 'Cuốc', hat: 'Túi hạt giống', tuoi: 'Bình tưới', sau: 'Kẹp bắt sâu', luoi: 'Lưới che', gio: 'Giỏ hái', choi: 'Chổi', rom: 'Rơm', ranh: 'Xẻng'
 };
 const DRESS = {
-  dong: ['Trời rét, Bông run cầm cập! Kéo đồ ấm lên người Bông.', { aokhoac: 'giữ ấm cơ thể', khan: 'giữ ấm cổ', gang: 'giữ ấm đôi tay', tat: 'giữ ấm đôi chân', mulen: 'giữ ấm đầu và tai' }, { dui: 'mặc lúc trời rét sẽ bị lạnh', balo: 'quá mỏng, dễ bị cảm lạnh', tong: 'hở chân, rất lạnh' }, 'Trời rét phải giữ ấm đầu, cổ, tay và chân để không bị cảm lạnh, viêm họng.'],
-  he: ['Nắng nóng, Bông toát mồ hôi! Kéo đồ mát mẻ, che nắng cho Bông.', { coc: 'thoáng mát', mu: 'che nắng cho đầu và mặt', dui: 'mát mẻ', binh: 'uống đủ nước khi trời nóng' }, { aokhoac: 'quá nóng, dễ say nắng', khan: 'quá nóng', gang: 'quá nóng, đổ nhiều mồ hôi' }, 'Trời nóng thì mặc thoáng, đội mũ và uống đủ nước để không bị say nắng.'],
-  mua: ['Mưa to quá! Kéo đồ che mưa cho Bông đi học.', { o: 'che mưa', aomua: 'giữ quần áo khô', ung: 'giữ chân khô' }, { kinh: 'dùng khi trời nắng, không che được mưa', mu: 'mũ cói bị ướt, không che được mưa', khan: 'khăn len bị ướt sũng' }, 'Đồ che mưa giúp em không bị ướt, không bị cảm. Khi có sấm sét, em trú trong nhà nhé.']
+  dong: ['Trời rét, Thỏ run cầm cập! Kéo đồ ấm lên người Thỏ.', { aokhoac: 'giữ ấm cơ thể', khan: 'giữ ấm cổ', gang: 'giữ ấm đôi tay', tat: 'giữ ấm đôi chân', mulen: 'giữ ấm đầu và tai' }, { dui: 'mặc lúc trời rét sẽ bị lạnh', balo: 'quá mỏng, dễ bị cảm lạnh', tong: 'hở chân, rất lạnh' }, 'Trời rét phải giữ ấm đầu, cổ, tay và chân để không bị cảm lạnh, viêm họng.'],
+  he: ['Nắng nóng, Thỏ toát mồ hôi! Kéo đồ mát mẻ, che nắng cho Thỏ.', { coc: 'thoáng mát', mu: 'che nắng cho đầu và mặt', dui: 'mát mẻ', binh: 'uống đủ nước khi trời nóng' }, { aokhoac: 'quá nóng, dễ say nắng', khan: 'quá nóng', gang: 'quá nóng, đổ nhiều mồ hôi' }, 'Trời nóng thì mặc thoáng, đội mũ và uống đủ nước để không bị say nắng.'],
+  mua: ['Mưa to quá! Kéo đồ che mưa cho Thỏ đi học.', { o: 'che mưa', aomua: 'giữ quần áo khô', ung: 'giữ chân khô' }, { kinh: 'dùng khi trời nắng, không che được mưa', mu: 'mũ cói bị ướt, không che được mưa', khan: 'khăn len bị ướt sũng' }, 'Đồ che mưa giúp không bị ướt, không bị cảm. Khi có sấm sét, hãy trú trong nhà nhé.']
 };
 const DECO = {
   xuan: [{ canhdao: ['hoa đào nở vào mùa xuân', .59, .9, 88], banhchung: ['bánh chưng ngày Tết', .34, .965, 58], lixi: ['lì xì mừng năm mới', .69, .95, 50] }, ['trungthu', 'dengsao', 've', 'bep']],
@@ -1087,20 +1210,20 @@ const GARD = { // [dụng cụ, lời nhắc, lời khen]
   mua: [['ranh', 'Mưa rào làm luống rau ngập nước. Lấy gì để khơi rãnh thoát nước?', 'Nước thoát đi thì rễ cây không bị úng.'], ['luoi', 'Mưa to làm dập lá non. Che cho rau nào!', 'Lưới che đỡ bớt những hạt mưa to.'], 'tuoi hat gio'],
   kho: [['tuoi', 'Mùa khô, đất nứt nẻ, rau héo rũ. Cây đang cần gì?', 'Mùa khô phải tưới đều và nhớ tiết kiệm nước.'], ['rom', 'Nắng làm đất mau khô. Phủ gì lên gốc để giữ ẩm?', 'Rơm phủ gốc giúp đất lâu khô.'], 'gio choi ranh']
 };
-const ACTS = { ga: ['a_ga', 'Gà trống gáy', 5, 'Gà trống gáy lúc trời vừa hửng sáng.'], tap: ['a_tap', 'Tập thể dục buổi sáng', 6, 'Mặt Trời vừa mọc, trời mát, tập thể dục rất tốt.'], hoc: ['a_hoc', 'Đến trường', 7, 'Buổi sáng em đi học.'], trua: ['a_trua', 'Ăn trưa', 11, 'Gần trưa, Mặt Trời lên cao.'], dieu: ['a_dieu', 'Thả diều cuối chiều', 17, 'Cuối chiều trời dịu nắng và có gió.'], toi: ['a_toi', 'Ăn tối cùng nhà', 19, 'Trời tối, cả nhà quây quần bên mâm cơm.'], ngu: ['a_ngu', 'Đi ngủ', 21, 'Ngủ sớm, đủ giấc cho khoẻ người.'], cu: ['a_cu', 'Cú mèo bắt chuột', 23, 'Cú mèo nhìn rõ trong đêm nên đi kiếm ăn ban đêm.'] };
+const ACTS = { ga: ['a_ga', 'Gà trống gáy', 5, 'Gà trống gáy lúc trời vừa hửng sáng.'], tap: ['a_tap', 'Tập thể dục buổi sáng', 6, 'Mặt Trời vừa mọc, trời mát, tập thể dục rất tốt.'], hoc: ['a_hoc', 'Đến trường', 7, 'Buổi sáng đi học.'], trua: ['a_trua', 'Ăn trưa', 11, 'Gần trưa, Mặt Trời lên cao.'], dieu: ['a_dieu', 'Thả diều cuối chiều', 17, 'Cuối chiều trời dịu nắng và có gió.'], toi: ['a_toi', 'Ăn tối cùng nhà', 19, 'Trời tối, cả nhà quây quần bên mâm cơm.'], ngu: ['a_ngu', 'Đi ngủ', 21, 'Ngủ sớm, đủ giấc cho khoẻ người.'], cu: ['a_cu', 'Cú mèo bắt chuột', 23, 'Cú mèo nhìn rõ trong đêm nên đi kiếm ăn ban đêm.'] };
 const hName = h => { h = ((Math.round(h) % 24) + 24) % 24; const k = h % 12 || 12; return h === 0 ? '12 giờ đêm' : h < 4 ? `${k} giờ đêm` : h < 11 ? `${k} giờ sáng` : h < 13 ? `${k} giờ trưa` : h < 18 ? `${k} giờ chiều` : h < 22 ? `${k} giờ tối` : `${k} giờ đêm`; };
 const clockT = h => { const m = Math.round(((h % 24) + 24) % 24 * 6) * 10; return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; };
 const SPIN = { // [lời nhắc, giải thích, giờ giữa, sai lệch cho phép (giờ), nhìn từ trên?]
-  day: ['Kéo cho Trái Đất quay, đưa nhà Bông sang phía BAN NGÀY.', 'Ban ngày là phía Trái Đất quay về phía Mặt Trời, được chiếu sáng.', 12, 5, 0],
-  night: ['Kéo cho Trái Đất quay, đưa nhà Bông sang phía BAN ĐÊM.', 'Ban đêm là phía Trái Đất quay lưng lại Mặt Trời, không được chiếu sáng.', 0, 5, 0],
-  rise: ['Quay Trái Đất đến lúc BÌNH MINH (Mặt Trời mọc) ở nhà Bông.', 'Bình minh là lúc nhà đi từ phía tối sang phía sáng. Mặt Trời mọc ở hướng Đông.', 6, 1.3, 1],
-  set: ['Quay Trái Đất đến lúc HOÀNG HÔN (Mặt Trời lặn) ở nhà Bông.', 'Hoàng hôn là lúc nhà đi từ phía sáng sang phía tối. Mặt Trời lặn ở hướng Tây.', 18, 1.3, 1],
-  noon: ['Quay Trái Đất đến GIỮA TRƯA ở nhà Bông.', 'Giữa trưa là lúc nhà quay thẳng về phía Mặt Trời, Mặt Trời lên cao nhất.', 12, 1.6, 1],
-  mid: ['Quay Trái Đất đến NỬA ĐÊM ở nhà Bông.', 'Nửa đêm là lúc nhà ở phía xa Mặt Trời nhất.', 0, 1.6, 1]
+  day: ['Kéo cho Trái Đất quay, đưa nhà Thỏ sang phía BAN NGÀY.', 'Ban ngày là phía Trái Đất quay về phía Mặt Trời, được chiếu sáng.', 12, 5, 0],
+  night: ['Kéo cho Trái Đất quay, đưa nhà Thỏ sang phía BAN ĐÊM.', 'Ban đêm là phía Trái Đất quay lưng lại Mặt Trời, không được chiếu sáng.', 0, 5, 0],
+  rise: ['Quay Trái Đất đến lúc BÌNH MINH (Mặt Trời mọc) ở nhà Thỏ.', 'Bình minh là lúc nhà đi từ phía tối sang phía sáng. Mặt Trời mọc ở hướng Đông.', 6, 1.3, 1],
+  set: ['Quay Trái Đất đến lúc HOÀNG HÔN (Mặt Trời lặn) ở nhà Thỏ.', 'Hoàng hôn là lúc nhà đi từ phía sáng sang phía tối. Mặt Trời lặn ở hướng Tây.', 18, 1.3, 1],
+  noon: ['Quay Trái Đất đến GIỮA TRƯA ở nhà Thỏ.', 'Giữa trưa là lúc nhà quay thẳng về phía Mặt Trời, Mặt Trời lên cao nhất.', 12, 1.6, 1],
+  mid: ['Quay Trái Đất đến NỬA ĐÊM ở nhà Thỏ.', 'Nửa đêm là lúc nhà ở phía xa Mặt Trời nhất.', 0, 1.6, 1]
 };
-const spinOf = k => SPIN[k] || (h => [`Quay Trái Đất đến lúc ${hName(h)} ở nhà Bông${{ 7: ', giờ Bông đi học', 17: ', giờ Bông thả diều', 21: ', giờ Bông đi ngủ', 9: '', 15: '' }[h] || ''}.`, `Trái Đất tự quay một vòng hết 24 giờ, nên quay một góc nhỏ là giờ đã thay đổi. Bây giờ là ${hName(h)}.`, h, 1.1, 1])(+k.slice(1));
-const TWO = { vnday: ['Quay sao cho Bông (Việt Nam) đi học BAN NGÀY còn bạn Lina (Pê-ru) đang NGỦ.', 12, 4.6], vnnight: ['Quay sao cho Bông (Việt Nam) đang NGỦ còn bạn Lina (Pê-ru) chơi BAN NGÀY.', 0, 4.6], vnrise: ['Quay sao cho nhà Bông BÌNH MINH. Đoán xem lúc đó nhà Lina thế nào?', 6, 1.3], vnset: ['Quay sao cho nhà Bông HOÀNG HÔN. Lúc đó nhà Lina thế nào nhỉ?', 18, 1.3] };
-const TWOW = { vnday: 'Việt Nam và Pê-ru ở hai phía đối nhau của Trái Đất, giờ lệch nhau 12 tiếng: bên này ngày thì bên kia đêm.', vnnight: 'Cùng một lúc, một nửa Trái Đất là ngày, nửa kia là đêm.', vnrise: 'Nhà Bông vừa sáng thì nhà Lina vừa tối: bình minh ở đây là hoàng hôn ở kia!', vnset: 'Nhà Bông vừa tối thì nhà Lina bắt đầu sáng: hoàng hôn ở đây là bình minh ở kia!' };
+const spinOf = k => SPIN[k] || (h => [`Quay Trái Đất đến lúc ${hName(h)} ở nhà Thỏ${{ 7: ', giờ Thỏ đi học', 17: ', giờ Thỏ thả diều', 21: ', giờ Thỏ đi ngủ', 9: '', 15: '' }[h] || ''}.`, `Trái Đất tự quay một vòng hết 24 giờ, nên quay một góc nhỏ là giờ đã thay đổi. Bây giờ là ${hName(h)}.`, h, 1.1, 1])(+k.slice(1));
+const TWO = { vnday: ['Quay sao cho Thỏ (Việt Nam) đi học BAN NGÀY còn bạn Lina (Pê-ru) đang NGỦ.', 12, 4.6], vnnight: ['Quay sao cho Thỏ (Việt Nam) đang NGỦ còn bạn Lina (Pê-ru) chơi BAN NGÀY.', 0, 4.6], vnrise: ['Quay sao cho nhà Thỏ BÌNH MINH. Đoán xem lúc đó nhà Lina thế nào?', 6, 1.3], vnset: ['Quay sao cho nhà Thỏ HOÀNG HÔN. Lúc đó nhà Lina thế nào nhỉ?', 18, 1.3] };
+const TWOW = { vnday: 'Việt Nam và Pê-ru ở hai phía đối nhau của Trái Đất, giờ lệch nhau 12 tiếng: bên này ngày thì bên kia đêm.', vnnight: 'Cùng một lúc, một nửa Trái Đất là ngày, nửa kia là đêm.', vnrise: 'Nhà Thỏ vừa sáng thì nhà Lina vừa tối: bình minh ở đây là hoàng hôn ở kia!', vnset: 'Nhà Thỏ vừa tối thì nhà Lina bắt đầu sáng: hoàng hôn ở đây là bình minh ở kia!' };
 const ORB = { ha: 180, thu: 270, dong: 0, xuan: 90 }; // góc trên quỹ đạo, ngược chiều kim đồng hồ nhìn từ phía Bắc
 const ORBW = { ha: 'Tháng 6: cực Bắc nghiêng về phía Mặt Trời, nắng chiếu gần thẳng xuống nước ta nên trời nóng, ngày dài.', dong: 'Tháng 12: cực Bắc nghiêng ra xa Mặt Trời, nắng chiếu xiên nên trời lạnh, ngày ngắn. Không phải vì xa Mặt Trời!', xuan: 'Tháng 3: nắng chiếu đều hai nửa cầu, trời ấm dần, mùa xuân đến.', thu: 'Tháng 9: nắng lại chiếu đều hai nửa cầu, trời mát dần, mùa thu đến.' };
 const MOON = { tron: ['TRĂNG TRÒN', .5, 'Trăng tròn vào ngày rằm: cả mặt sáng của Mặt Trăng quay về phía Trái Đất.'], khong: ['KHÔNG TRĂNG (mùng 1 âm lịch)', 0, 'Mùng 1, Mặt Trăng ở cùng phía với Mặt Trời, mặt sáng quay đi nên ta không thấy trăng.'], ban1: ['NỬA TRĂNG đầu tháng (khoảng mùng 7, mùng 8)', .25, 'Đầu tháng âm lịch, ta thấy nửa bên phải của Mặt Trăng sáng.'], ban2: ['NỬA TRĂNG cuối tháng (khoảng ngày 22, 23)', .75, 'Cuối tháng âm lịch, ta thấy nửa bên trái của Mặt Trăng sáng.'], liem: ['TRĂNG LƯỠI LIỀM đầu tháng (khoảng mùng 3, mùng 4)', .12, 'Mấy ngày đầu tháng âm lịch, ta chỉ thấy một dải sáng cong như lưỡi liềm.'] };
@@ -1110,7 +1233,7 @@ const MATCH = {
   mua4: ['Kéo mỗi tấm biển vào đúng cảnh của mùa đó.', SK.map(s => [{ seas: s, h: 10 }, [SEA[s][0]], `${SEA[s][0]}: ${SEA[s][1]}`]), 'Các mùa nối nhau: xuân, hạ, thu, đông, rồi lại đến xuân.'],
   buoi: ['Nhìn bầu trời, kéo biển vào đúng buổi.', [[{ h: 6.1 }, ['Bình minh'], 'Bình minh: Mặt Trời vừa mọc ở phía Đông.', 1], [{ h: 12 }, ['Giữa trưa'], 'Giữa trưa: Mặt Trời lên cao nhất, bóng ngắn nhất.', 1], [{ h: 17.9 }, ['Hoàng hôn'], 'Hoàng hôn: Mặt Trời lặn ở phía Tây.', 1], [{ h: 21 }, ['Ban đêm'], 'Ban đêm: trời tối, có trăng sao.', 1]], 'Mặt Trời mọc ở phía Đông, lên cao lúc trưa rồi lặn ở phía Tây.'],
   le: ['Kéo biển vào đúng cảnh.', [[{ seas: 'xuan', h: 9, ex: E1.tet }, ['Tết Nguyên đán'], 'Tết Nguyên đán mở đầu mùa xuân.'], [{ seas: 'ha', h: 10, ex: E1.he }, ['Nghỉ hè'], 'Học sinh được nghỉ hè vào mùa hạ.'], [{ seas: 'thu', h: 19.5, ph: .5, ex: E1.tt }, ['Tết Trung thu'], 'Tết Trung thu vào rằm tháng Tám âm lịch, giữa mùa thu, trăng tròn.'], [{ seas: 'dong', h: 16, ex: E1.dg }, ['Sưởi bếp lửa'], 'Mùa đông rét, cả nhà sưởi ấm bên bếp lửa.']], 'Mỗi mùa có niềm vui riêng.'],
-  lam: ['Thời tiết thế này thì em cần làm gì? Kéo biển vào đúng cảnh.', [[{ seas: 'mua', h: 9 }, ['Mang ô, áo mưa'], 'Áo mưa, ô giúp em không bị ướt, không bị cảm.'], [{ seas: 'ha', h: 11.5 }, ['Đội mũ, uống đủ nước'], 'Đội mũ và uống đủ nước giúp em không bị say nắng.'], [{ seas: 'dong', h: 9 }, ['Mặc ấm, quàng khăn'], 'Trời rét cần giữ ấm để không bị cảm lạnh, viêm họng.']], 'Xem thời tiết trước khi ra khỏi nhà để chuẩn bị đồ cho hợp.'],
+  lam: ['Thời tiết thế này thì cần làm gì? Kéo biển vào đúng cảnh.', [[{ seas: 'mua', h: 9 }, ['Mang ô, áo mưa'], 'Áo mưa, ô giúp không bị ướt, không bị cảm.'], [{ seas: 'ha', h: 11.5 }, ['Đội mũ, uống đủ nước'], 'Đội mũ và uống đủ nước giúp không bị say nắng.'], [{ seas: 'dong', h: 9 }, ['Mặc ấm, quàng khăn'], 'Trời rét cần giữ ấm để không bị cảm lạnh, viêm họng.']], 'Xem thời tiết trước khi ra khỏi nhà để chuẩn bị đồ cho hợp.'],
   nam: ['Miền Nam có hai mùa. Kéo mỗi biển vào đúng cảnh.', [[{ seas: 'mua', h: 14 }, ['Mùa mưa', 'Mưa rào to, mau tạnh'], 'Mùa mưa ở miền Nam hay có mưa rào to rồi tạnh nhanh.'], [{ seas: 'kho', h: 10 }, ['Mùa khô', 'Ít mưa, nắng nóng'], 'Mùa khô ít mưa, trời nắng nóng.']], 'Miền Nam nóng quanh năm, có hai mùa: mùa mưa và mùa khô.'],
   nam2: ['Mùa nào việc ấy ở miền Nam. Kéo biển vào đúng cảnh.', [[{ seas: 'mua', h: 9 }, ['Mang ô, áo mưa', 'Khơi rãnh thoát nước'], 'Mùa mưa cần đồ che mưa và khơi rãnh cho nước thoát.'], [{ seas: 'kho', h: 11 }, ['Tưới cây đều đặn', 'Để dành nước ngọt'], 'Mùa khô ít mưa nên phải tưới cây và tiết kiệm nước.']], 'Biết mùa nào có thời tiết gì thì làm việc gì cũng thuận.']
 };
@@ -1124,7 +1247,7 @@ const LV0 = [
   ['spin h7|mc dn 2|spin night', { seas: 'thu', h: 7, b: { eye: 'vui', wave: 1 } }, 'Bảy giờ sáng, đi học thôi!'],
   ['two vnday|ring hoc trua dieu toi ngu', { seas: 'peru', h: 10 }, 'Nhà bạn Lina ở Pê-ru'],
   ['match buoi|spin h17', { seas: 'ha', h: 17, ex: [['dieu', .47, .34, 98]], b: { eye: 'vui', wave: 1 } }, 'Thả diều cuối chiều'],
-  ['two vnnight|spin h21|mc dn 5', { h: 22.5, ph: .6, b: { eye: 'ngu' } }, 'Suỵt, Bông ngủ rồi'],
+  ['two vnnight|spin h21|mc dn 5', { h: 22.5, ph: .6, b: { eye: 'ngu' } }, 'Suỵt, Thỏ ngủ rồi'],
   ['ring ga hoc trua toi cu|spin h9', { seas: 'thu', h: 5.7, b: { eye: 'ngu' } }, 'Ò ó o… trời sắp sáng'],
   ['two vnrise|spin day|ring ga hoc trua dieu toi ngu', { seas: 'peru', h: 18 }, 'Lina ngắm hoàng hôn'],
   ['spin rise|spin noon', { h: 6.1, b: { eye: 'vui', wave: 1 } }, 'Bình minh ở phía Đông'],
@@ -1177,14 +1300,14 @@ function make(sp) {
   const [ty, k] = sp, q = { type: ty, k, bad: {}, miss: 0 };
   if (ty === 'spin' || ty === 'two') { const S = ty === 'spin' ? spinOf(k) : [TWO[k][0], TWOW[k], TWO[k][1], TWO[k][2], 1]; Object.assign(q, { prompt: S[0], why: S[1], hour: S[2], tol: S[3], beta: S[4] ? 78 : 20, vel: 0 }); q.bet = q.beta; let h; do h = Rn() * 24; while (Math.abs(((h - q.hour + 36) % 24) - 12) < q.tol + 2.5); q.th = (h - 12) * 15 * RAD; }
   else if (ty === 'ring') { const ids = sp.slice(1); q.prompt = 'Kéo từng việc vào đúng giờ trên vòng ngày đêm.'; q.why = 'Ban ngày để học tập, vui chơi; ban đêm để nghỉ ngơi. Một vòng là 24 giờ.'; q.slots = ids.map(i => ({ id: i, h: ACTS[i][2], on: 0 })); q.items = shuffle(ids.slice()).map(i => ({ id: i, ic: ACTS[i][0], label: ACTS[i][1] })); q.V = { seas: ['xuan', 'ha', 'thu'][Rn() * 3 | 0], h: 12, ph: .4 }; q.hh = 12; }
-  else if (ty === 'shadow') { const h = +k; Object.assign(q, { h, obj: sp[2], V: { seas: ['xuan', 'thu'][Rn() * 2 | 0], h, b: null, nosh: sp[3] === 'x', noobj: 1 }, prompt: `Lúc này là ${hName(h)}. Kéo đầu cái bóng của ${sp[2] === 'bong' ? 'Bông' : 'cây cọc'} tới đúng chỗ.`, why: h === 12 ? 'Giữa trưa Mặt Trời lên cao nhất nên bóng ngắn nhất.' : h < 12 ? 'Buổi sáng Mặt Trời ở phía Đông nên bóng đổ về phía Tây.' : 'Buổi chiều Mặt Trời ở phía Tây nên bóng đổ về phía Đông.' }); const s = shVec(sunAt(h, 0, 21)); q.ans = s; q.P = [h === 12 ? 1.3 : -Math.sign(s[0]) * 1.0, .55]; }
+  else if (ty === 'shadow') { const h = +k; Object.assign(q, { h, obj: sp[2], V: { seas: ['xuan', 'thu'][Rn() * 2 | 0], h, b: null, nosh: sp[3] === 'x', noobj: 1 }, prompt: `Lúc này là ${hName(h)}. Kéo đầu cái bóng của ${sp[2] === 'bong' ? 'Thỏ' : 'cây cọc'} tới đúng chỗ.`, why: h === 12 ? 'Giữa trưa Mặt Trời lên cao nhất nên bóng ngắn nhất.' : h < 12 ? 'Buổi sáng Mặt Trời ở phía Đông nên bóng đổ về phía Tây.' : 'Buổi chiều Mặt Trời ở phía Tây nên bóng đổ về phía Đông.' }); const s = shVec(sunAt(h, 0, 21)); q.ans = s; q.P = [h === 12 ? 1.3 : -Math.sign(s[0]) * 1.0, .55]; }
   else if (ty === 'dial') { const h = +k; Object.assign(q, { hour: h, V: { seas: ['xuan', 'thu'][Rn() * 2 | 0], h: h > 12 ? 8.2 : 15.6, b: null, noobj: 1 }, prompt: `Đồng hồ bóng nắng: kéo Mặt Trời để bóng cọc chỉ vào viên đá số ${h}.`, why: `Bóng chỉ đá số ${h}: ${hName(h)}. Thật ra Mặt Trời đứng yên, chính Trái Đất quay từ Tây sang Đông nên ta thấy Mặt Trời đi từ Đông sang Tây.` }); }
   else if (ty === 'orbit') { Object.assign(q, { prompt: `Kéo Trái Đất đi quanh Mặt Trời đến lúc nước ta là ${SEA[k][0].toUpperCase()}.`, why: ORBW[k], V: { seas: 'xuan', h: 10 } }); let a; do a = Rn() * 360; while (Math.abs(norm((a - ORB[k]) * RAD)) < 1.2); q.a = a * RAD; orbV(q); q.fade = 0; }
-  else if (ty === 'moon') { Object.assign(q, { prompt: `Kéo Mặt Trăng quanh Trái Đất để nhà Bông thấy ${MOON[k][0]}.`, ph0: MOON[k][1], why: MOON[k][2] + ' Mặt Trăng không tự sáng, nó phản chiếu ánh sáng Mặt Trời.', V: { seas: 'thu', bigmoon: 38, h: 19, b: { eye: 'vui' } } }); do q.ph = Rn(); while (Math.abs(phD(q.ph, q.ph0)) < .2); }
+  else if (ty === 'moon') { Object.assign(q, { prompt: `Kéo Mặt Trăng quanh Trái Đất để nhà Thỏ thấy ${MOON[k][0]}.`, ph0: MOON[k][1], why: MOON[k][2] + ' Mặt Trăng không tự sáng, nó phản chiếu ánh sáng Mặt Trời.', V: { seas: 'thu', bigmoon: 38, h: 19, b: { eye: 'vui' } } }); do q.ph = Rn(); while (Math.abs(phD(q.ph, q.ph0)) < .2); }
   else if (ty === 'dress') { const D = DRESS[k], g = Object.keys(D[1]), need = shuffle(g.slice()).slice(0, 3 + (LV > 27 && g.length > 3 ? 1 : 0)); q.prompt = D[0]; q.why = D[3]; q.need = need; q.on = []; q.items = shuffle(need.concat(shuffle(Object.keys(D[2])).slice(0, 3))).map(i => ({ id: i, ic: i, label: THING[i], why: D[1][i] || D[2][i], ok: need.includes(i) })); q.V = k === 'dong' ? { seas: 'dong', h: 8.5 } : k === 'he' ? { seas: 'ha', h: 10.5, dec: 20 } : { seas: 'mua', h: 9 }; }
-  else if (ty === 'deco') { const D = DECO[k], g = Object.keys(D[0]); q.prompt = `Trang trí cho cảnh ${SEA[k][0].toLowerCase()}: kéo những thứ của ${SEA[k][0].toLowerCase()} vào sân nhà Bông.`; q.why = `${SEA[k][0]}: ${SEA[k][1]}`; q.need = g; q.on = []; q.items = shuffle(g.concat(shuffle(D[1].slice()).slice(0, 3))).map(i => ({ id: i, ic: i, label: THING[i], ok: g.includes(i) })); q.V = { seas: k, h: k === 'thu' ? 19.3 : k === 'dong' ? 16.6 : 9.5, ph: k === 'thu' ? .5 : .3, ex: [], b: { eye: 'mo', wear: k === 'dong' ? ['aokhoac', 'khan'] : [] } }; }
+  else if (ty === 'deco') { const D = DECO[k], g = Object.keys(D[0]); q.prompt = `Trang trí cho cảnh ${SEA[k][0].toLowerCase()}: kéo những thứ của ${SEA[k][0].toLowerCase()} vào sân nhà Thỏ.`; q.why = `${SEA[k][0]}: ${SEA[k][1]}`; q.need = g; q.on = []; q.items = shuffle(g.concat(shuffle(D[1].slice()).slice(0, 3))).map(i => ({ id: i, ic: i, label: THING[i], ok: g.includes(i) })); q.V = { seas: k, h: k === 'thu' ? 19.3 : k === 'dong' ? 16.6 : 9.5, ph: k === 'thu' ? .5 : .3, ex: [], b: { eye: 'mo', wear: k === 'dong' ? ['aokhoac', 'khan'] : [] } }; }
   else if (ty === 'garden') { const G = GARD[k], st = G.slice(0, -1), ds = G[G.length - 1].split(' '); q.steps = st; q.si = 0; q.pr = 0; q.prompt = st[0][1]; q.why = st[st.length - 1][2]; q.items = shuffle(st.map(s => s[0]).concat(ds)).map(i => ({ id: i, ic: i, label: THING[i] })); q.V = { seas: k, h: k === 'thu' ? 9 : 8, b: null, noobj: 1, wx: k === 'mua' ? 'mua' : k === 'dong' ? 'may' : 'quang' }; q.hold = 0; q.fx = 0; }
-  else if (ty === 'pack') { const n = +k, ks = shuffle(['hn', 'ct', 'hue']); q.prompt = 'Nghe dự báo thời tiết rồi kéo đồ hợp vào từng chuyến đi của Bông.'; q.why = 'Xem dự báo thời tiết trước khi đi giúp em chuẩn bị đồ hợp trời nóng, lạnh hay mưa.'; q.win = ks.map(p => { const P = PLACE[p]; return { V: Object.assign({}, P[2], { b: { eye: 'buon', wear: [] } }), title: P[0], sub: P[1], need: P[3].slice(0, Math.min(n, 2) + (n > 2 && p === 'hn' ? 1 : 0)), on: [], why: P[4] }; }); q.items = shuffle([].concat(...q.win.map(w => w.need))).map(i => ({ id: i, ic: i, label: THING[i] })); }
+  else if (ty === 'pack') { const n = +k, ks = shuffle(['hn', 'ct', 'hue']); q.prompt = 'Nghe dự báo thời tiết rồi kéo đồ hợp vào từng chuyến đi của Thỏ.'; q.why = 'Xem dự báo thời tiết trước khi đi giúp chuẩn bị đồ hợp trời nóng, lạnh hay mưa.'; q.win = ks.map(p => { const P = PLACE[p]; return { V: Object.assign({}, P[2], { b: { eye: 'buon', wear: [] } }), title: P[0], sub: P[1], need: P[3].slice(0, Math.min(n, 2) + (n > 2 && p === 'hn' ? 1 : 0)), on: [], why: P[4] }; }); q.items = shuffle([].concat(...q.win.map(w => w.need))).map(i => ({ id: i, ic: i, label: THING[i] })); }
   else if (ty === 'match') { const M = MATCH[k]; q.prompt = M[0]; q.why = M[2]; q.win = shuffle(M[1].slice()).map(w => ({ V: Object.assign({ seas: 'thu' }, w[0]), need: w[1], on: [], why: w[2], dir: w[3] })); q.items = shuffle([].concat(...q.win.map(w => w.need))).map(i => ({ id: i, label: i, sign: 1 })); }
   else if (ty === 'mc') { const m = MC[k][+sp[2]]; q.prompt = m[0]; q.why = m[2]; q.opts = shuffle(m[1].map((t, i) => ({ t, ok: !i }))); const night = /đêm|Trăng/.test(m[0]); q.V = k === 'nam' ? { seas: /đông/.test(m[0]) ? 'dong' : 'kho', h: 9 } : { seas: k === 'ss' ? SK[Rn() * 4 | 0] : 'xuan', h: night ? 20.5 : k === 'dir' ? (/chiều|lặn/.test(m[0]) ? 16.5 : /trưa/.test(m[0]) ? 12 : 8) : 9, ph: .4 }; }
   if (q.items) q.items.forEach(i => { i.x = i.y = -99; i.hx = i.hy = 0; }); q.type = ty; return q;
@@ -1236,14 +1359,14 @@ function okNow() { const q = Q; if (q.type === 'spin' || q.type === 'two') retur
 function press(b) {
   if (!Q || Q.done || won) return; const q = Q;
   if (b.act === 'eye') { q.beta = q.beta > 45 ? 20 : 78; kitSfx.click(); return; }
-  if (b.act === 'opt') { const o = q.opts[b.i]; if (q.bad[b.i]) return; if (o.ok) { q.pick = b.i; good(q.why); } else { q.bad[b.i] = 1; bad(q.miss >= 1 ? 'Chưa đúng. ' + q.why : 'Chưa đúng. Em nghĩ kỹ rồi chọn lại nhé.'); } return; }
+  if (b.act === 'opt') { const o = q.opts[b.i]; if (q.bad[b.i]) return; if (o.ok) { q.pick = b.i; good(q.why); } else { q.bad[b.i] = 1; bad(q.miss >= 1 ? 'Chưa đúng. ' + q.why : 'Chưa đúng. Hãy nghĩ kỹ rồi chọn lại nhé.'); } return; }
   if (b.act !== 'ok') return; if (okNow()) { if (q.type === 'shadow') q.P = q.ans.slice(); q.vel = 0; good(q.why); if (q.type === 'spin' && Math.abs(hD(hourOf(q), 6)) < 1.6) sfx.crow(); return; }
-  if (q.type === 'spin') { const h = hourOf(q); bad(`Bây giờ nhà Bông đang là ${where(h)} (${clockT(h)}). ${q.why.split('. ')[0].replace(/\.$/, '')}.`); }
-  else if (q.type === 'two') { const h = hourOf(q); bad(`Bây giờ nhà Bông là ${where(h)}, nhà Lina là ${where((h + 12) % 24)}. Quay tiếp nhé!`); }
+  if (q.type === 'spin') { const h = hourOf(q); bad(`Bây giờ nhà Thỏ đang là ${where(h)} (${clockT(h)}). ${q.why.split('. ')[0].replace(/\.$/, '')}.`); }
+  else if (q.type === 'two') { const h = hourOf(q); bad(`Bây giờ nhà Thỏ là ${where(h)}, nhà Lina là ${where((h + 12) % 24)}. Quay tiếp nhé!`); }
   else if (q.type === 'shadow') { const l = Math.hypot(...q.ans), p = Math.hypot(...q.P), side = q.ans[0] * q.P[0] < 0 || (Math.abs(q.ans[0]) > .3 && Math.abs(Math.atan2(q.P[1] * .7, q.P[0]) - Math.atan2(q.ans[1] * .7, q.ans[0])) > .45); bad(q.h === 12 ? 'Giữa trưa Mặt Trời ở trên cao, bóng rất ngắn và nằm ngay dưới chân.' : side ? 'Bóng luôn đổ về phía NGƯỢC LẠI với Mặt Trời. Xem Mặt Trời đang ở bên nào nhé!' : p > l ? 'Đúng hướng rồi nhưng bóng dài quá. Mặt Trời càng cao, bóng càng ngắn.' : 'Đúng hướng rồi nhưng bóng ngắn quá. Mặt Trời càng thấp, bóng càng dài.'); }
   else if (q.type === 'dial') bad(q.V.h < q.hour ? `Bóng chưa tới viên đá số ${q.hour}. Kéo Mặt Trời thêm về phía Tây nhé.` : `Bóng đi quá viên đá số ${q.hour} rồi. Kéo Mặt Trời lùi về phía Đông nhé.`);
   else if (q.type === 'orbit') bad(`Chỗ này là ${SEA[q.V.seas][0].toLowerCase()}. ${q.k === 'ha' ? 'Mùa hạ là lúc cực Bắc nghiêng VỀ PHÍA Mặt Trời.' : q.k === 'dong' ? 'Mùa đông là lúc cực Bắc nghiêng RA XA Mặt Trời.' : q.k === 'xuan' ? 'Mùa xuân ở giữa mùa đông và mùa hạ, theo chiều mũi tên.' : 'Mùa thu ở giữa mùa hạ và mùa đông, theo chiều mũi tên.'}`);
-  else if (q.type === 'moon') bad(`Chưa đúng. ${q.k === 'tron' ? 'Muốn thấy trăng tròn, Trái Đất phải ở GIỮA Mặt Trời và Mặt Trăng.' : q.k === 'khong' ? 'Không thấy trăng khi Mặt Trăng ở CÙNG PHÍA với Mặt Trời.' : 'Nhìn bầu trời nhà Bông, kéo Mặt Trăng từ từ theo chiều mũi tên nhé.'}`);
+  else if (q.type === 'moon') bad(`Chưa đúng. ${q.k === 'tron' ? 'Muốn thấy trăng tròn, Trái Đất phải ở GIỮA Mặt Trời và Mặt Trăng.' : q.k === 'khong' ? 'Không thấy trăng khi Mặt Trăng ở CÙNG PHÍA với Mặt Trời.' : 'Nhìn bầu trời nhà Thỏ, kéo Mặt Trăng từ từ theo chiều mũi tên nhé.'}`);
 }
 function targets() { const q = Q; if (q.type === 'ring') { const g = ringG(); return q.slots.filter(s => !s.on).map(s => { const p = slotXY(s.h); return { s, x: p[0] - g.q, y: p[1] - g.q, w: g.q * 2, h: g.q * 2, pad: 16 }; }); } if (q.type === 'match' || q.type === 'pack') return VS.map((r, i) => ({ ...r, w0: q.win[i], pad: 4 })); if (q.type === 'garden') { const b = bedG(); return [{ x: b.x - b.w / 2, y: b.y - b.h * 1.5, w: b.w, h: b.h * 2.4, pad: 20 }]; } return [{ ...VL, pad: 0 }]; }
 function hitT(x, y) { let b = null, m = 1e9; for (const t of targets()) if (inR(x, y, t, t.pad)) { const d = Math.hypot(x - t.x - t.w / 2, y - t.y - t.h / 2); if (d < m) { m = d; b = t; } } return b; }
@@ -1258,7 +1381,7 @@ function drop(it, tg) {
 function gardenTick(dt) { const q = Q; if (!grab || q.done || !hitT(grab.x, grab.y)) { q.hold = 0; return; } q.hold += dt; const st = q.steps[q.si]; if (grab.id === st[0]) { q.pr = Math.min(1, q.pr + dt / 1.2); if (Math.floor(q.hold / .28) !== Math.floor((q.hold - dt) / .28)) sfx.tool(st[0]); if (q.pr >= 1) { q.si++; q.pr = 0; const it = grab; grab = null; it.back = 1; if (q.si >= q.steps.length) { q.si = q.steps.length; good(st[2]); } else { nice(st[2]); q.prompt = q.steps[q.si][1]; } } } else if (q.hold > .55) { const it = grab; grab = null; it.back = 1; q.hold = 0; bad(`${it.label} chưa giúp được việc này. ${st[1]}`); } }
 function down(x, y) {
   if (app !== 'play' || !Q) return; if (Q.done) { if (waited > .6 && !won) wait = .01; return; } if (won) return;
-  const b = BT.find(b => inR(x, y, b, 4)); if (b) return press(b); if (CP && Q && Math.hypot(x - CP.x, y - CP.y) < CP.r + 6) { kitSfx.click(); return toast('🧭 Bông đang nhìn về hướng Nam: bên trái là Đông (Mặt Trời mọc), bên phải là Tây (Mặt Trời lặn), sau lưng là Bắc.', 6000); } const q = Q;
+  const b = BT.find(b => inR(x, y, b, 4)); if (b) return press(b); if (CP && Q && Math.hypot(x - CP.x, y - CP.y) < CP.r + 6) { kitSfx.click(); return toast('🧭 Thỏ đang nhìn về hướng Nam: bên trái là Đông (Mặt Trời mọc), bên phải là Tây (Mặt Trời lặn), sau lưng là Bắc.', 6000); } const q = Q;
   if (q.items) { let best = null, m = 1e9; for (const i of q.items) if (!i.done && Math.abs(x - i.hx) <= q.cw / 2 && Math.abs(y - i.hy) <= q.ch / 2) { const d = Math.hypot(x - i.hx, y - i.hy); if (d < m) { m = d; best = i; } } if (best) { grab = best; best.back = 0; best.x = x; best.y = y; sfx.lift(); } return; }
   if (q.type === 'spin' || q.type === 'two') { const g = globeG(); if (Math.hypot(x - g.x, y - g.y) < g.r * 1.55) { drag = { x, y }; q.vel = 0; } }
   else if (q.type === 'orbit' && inR(x, y, SP)) { drag = { x, y }; move(x, y); } else if (q.type === 'moon' && inR(x, y, SP)) { const g = moonG(); if (Math.hypot(x - g.x, y - g.y) > g.er * .7) { drag = { x, y }; move(x, y); } }
@@ -1324,12 +1447,12 @@ function drawSpin(c, t) {
   // chiều quay từ tây sang đông
   c.strokeStyle = 'rgba(255,214,79,.95)'; c.lineWidth = 4; c.beginPath(); let last, prev; for (let a = 118; a <= 152; a += 2) { const th = a * RAD, v = [0, 1, 2].map(i => G.B1[i] * Math.cos(th) + G.B2[i] * Math.sin(th)), k = q.bet > 45 ? 1.17 : 1.06, p = P(v, k); if (q.bet <= 45) { const a2 = (a - 135) / 17 * .5; p[0] = g.x + Math.sin(a2) * g.r * 1.1; p[1] = g.y + Math.cos(a2) * g.r * 1.1; } prev = last; last = p; a === 118 ? c.moveTo(...p) : c.lineTo(...p); } c.stroke(); const an = Math.atan2(last[1] - prev[1], last[0] - prev[0]); c.fillStyle = '#ffd64f'; poly(c, [last[0] + Math.cos(an) * 13, last[1] + Math.sin(an) * 13, last[0] + Math.cos(an + 1.9) * 10, last[1] + Math.sin(an + 1.9) * 10, last[0] + Math.cos(an - 1.9) * 10, last[1] + Math.sin(an - 1.9) * 10]); c.fill();
   const pin = (la, lo, nm, col, hv) => { const v = onGlobe(G, la, lo, rot), p = P(v), l = Math.hypot(v[0], v[1]), up = l > .3 ? [v[0] / l, -v[1] / l] : [0, -1], sz = clamp(g.r * .3, 30, 54), bk = v[2] < -.02; c.globalAlpha = bk ? .4 : 1; c.fillStyle = col; ell(c, ...p, 5, 5); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; if (bk) c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); c.save(); c.translate(p[0], p[1]); c.rotate(Math.atan2(up[0], -up[1])); const L = lightOf(Math.cos((hv - 12) * 15 * RAD) * .9, 0); put(c, spr(nm === 'Lina' ? 'pinP' : 'pinV', sz, sz * .66, gHouse(nm === 'Lina' ? 'peru' : 'xuan'), 1), -sz / 2, -sz * .66 - 3, L); if (L.n > .3) glow(c, 0, -sz * .2, sz * .5, '255,180,80', L.n * .8); c.restore(); c.globalAlpha = 1; const lx = p[0] + up[0] * sz * 1.02, ly = p[1] + up[1] * sz * 1.02; plate(c, nm + (bk ? ' (phía sau)' : ''), clamp(lx, SP.x + 34, SP.x + SP.w - 40), clamp(ly, SP.y + 12, SP.y + SP.h - 12), px, 0, bk ? 'rgba(60,60,80,.7)' : nm === 'Lina' ? 'rgba(20,80,150,.95)' : 'rgba(150,30,24,.92)'); };
-  if (q.type === 'two') pin(LAPE, LOPE, 'Lina', '#3fa7ff', (h + 12) % 24); pin(LAVN, LOVN, 'Bông', '#ff5136', h);
+  if (q.type === 'two') pin(LAPE, LOPE, 'Lina', '#3fa7ff', (h + 12) % 24); pin(LAVN, LOVN, 'Thỏ', '#ff5136', h);
   plate(c, 'Mặt Trời', SP.x + 8, g.y + g.sr + px * 1.5, px, 'left', 'rgba(120,60,0,.75)', '#ffe9a8'); if (SP.h > 250) { plate(c, 'Ban ngày', g.x - g.r * .62, SP.y + SP.h - px * 1.2 - (BT[0] && BT[0].x + BT[0].w > g.x - g.r * 1.1 && SP.h < 380 ? 52 : 0), px, 0, 'rgba(255,224,130,.9)', INK); plate(c, 'Ban đêm', g.x + g.r * .72, SP.y + SP.h - px * 1.2, px, 0, 'rgba(38,50,110,.95)', '#dfe6ff'); }
   c.restore(); frameR(c, SP);
 }
 function clockTag(c, R, h, x) { const px = clamp(R.h * .055, 12, 19); plate(c, '🕐 ' + clockT(h) + ' · ' + where(h).replace('lúc ', ''), x == null ? R.x + R.w / 2 : x, R.y + px * 1.25, px, 0, 'rgba(255,250,230,.88)', INK); }
-/* la bàn nhỏ: Bông đứng nhìn về hướng Nam nên trái là Đông, phải là Tây, sau lưng là Bắc */
+/* la bàn nhỏ: Thỏ đứng nhìn về hướng Nam nên trái là Đông, phải là Tây, sau lưng là Bắc */
 let CP = null;
 function compass(c, x, y, r, mini) {
   if (!mini) CP = { x, y, r }; const s = spr('cp' + (mini ? 1 : 0), r * 2 + 8, r * 2 + 8, (g, w) => { const z = w / 2; g.translate(z, z); const R = z - 4; g.fillStyle = 'rgba(0,0,0,.3)'; ell(g, 1, 2.5, R, R); g.fill(); g.fillStyle = rg(g, -R * .3, -R * .4, R * 1.5, '#e9b45a', '#b87a2a', '#7a4a14'); ell(g, 0, 0, R, R); g.fill(); g.fillStyle = rg(g, 0, -R * .2, R, '#fffdf2', '#fff6dc', '#f1dfb4'); ell(g, 0, 0, R * .9, R * .9); g.fill();
@@ -1357,7 +1480,7 @@ function drawOrbit(c, t) {
 function drawMoonT(c, t) {
   const q = Q, g = moonG(), px = clamp(g.R * .1, 11, 15); c.save(); roundRect(c, SP.x, SP.y, SP.w, SP.h, 16); c.clip(); space(c, SP); const sr = Math.min(SP.h * .17, SP.w * .12); c.globalCompositeOperation = 'lighter'; c.fillStyle = lg(c, SP.x, 0, SP.x + SP.w, 0, 'rgba(255,214,120,.26)', 'rgba(255,214,120,.05)'); c.fillRect(SP.x, SP.y, SP.w, SP.h); c.globalCompositeOperation = 'source-over'; sunBall(c, SP.x, g.y, sr, t);
   c.strokeStyle = 'rgba(190,205,255,.6)'; c.lineWidth = 2; c.setLineDash([6, 8]); ell(c, g.x, g.y, g.R, g.R); c.stroke(); c.setLineDash([]); for (const a of [.6, 2.2, 3.8, 5.4]) { const x = g.x + Math.cos(a) * g.R, y = g.y - Math.sin(a) * g.R, an = Math.atan2(-Math.cos(a), -Math.sin(a)); c.fillStyle = 'rgba(255,214,79,.9)'; poly(c, [x + Math.cos(an) * 9, y + Math.sin(an) * 9, x + Math.cos(an + 2.4) * 8, y + Math.sin(an + 2.4) * 8, x + Math.cos(an - 2.4) * 8, y + Math.sin(an - 2.4) * 8]); c.fill(); }
-  const th = (q.V.h - 12) * 15 * RAD, rot = th - LOVN * RAD, b = 78 * RAD, G = globe(c, g.x, g.y, g.er, [0, Math.cos(b), Math.sin(b)], [-1, 0, 0], rot, t), v = onGlobe(G, LAVN, LOVN, rot), vx = g.x + v[0] * g.er, vy = g.y - v[1] * g.er, [mx, my] = moonPt(q.ph); c.strokeStyle = 'rgba(160,220,255,.6)'; c.lineWidth = 1.6; c.setLineDash([4, 5]); line(c, vx, vy, mx, my); c.setLineDash([]); c.fillStyle = '#ff5136'; ell(c, vx, vy, 5, 5); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); plate(c, 'Bông', g.x + v[0] * g.er * .3, g.y - v[1] * g.er * .3, px, 0, 'rgba(150,30,24,.92)');
+  const th = (q.V.h - 12) * 15 * RAD, rot = th - LOVN * RAD, b = 78 * RAD, G = globe(c, g.x, g.y, g.er, [0, Math.cos(b), Math.sin(b)], [-1, 0, 0], rot, t), v = onGlobe(G, LAVN, LOVN, rot), vx = g.x + v[0] * g.er, vy = g.y - v[1] * g.er, [mx, my] = moonPt(q.ph); c.strokeStyle = 'rgba(160,220,255,.6)'; c.lineWidth = 1.6; c.setLineDash([4, 5]); line(c, vx, vy, mx, my); c.setLineDash([]); c.fillStyle = '#ff5136'; ell(c, vx, vy, 5, 5); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); plate(c, 'Thỏ', g.x + v[0] * g.er * .3, g.y - v[1] * g.er * .3, px, 0, 'rgba(150,30,24,.92)');
   glow(c, mx, my, g.mr * 2.2, '200,215,255', .4); moonDisc(c, mx, my, g.mr, .75, 0, .22); if (!q.done && !drag) halo(c, mx, my, g.mr + 8, t); plate(c, 'Mặt Trời', SP.x + 6, g.y + sr + px * 1.4, px, 'left', 'rgba(120,60,0,.75)', '#ffe9a8'); const d = Math.round(q.ph * 29.5) || 0; plate(c, `Khoảng ${d < 1 || d > 29 ? 'mùng 1' : d <= 10 ? 'mùng ' + d : 'ngày ' + d} âm lịch`, SP.x + SP.w / 2, SP.y + px * 1.5, px * 1.12, 0, 'rgba(255,250,230,.92)', INK); c.restore(); frameR(c, SP);
 }
 /* --- vòng ngày đêm --- */
@@ -1391,14 +1514,14 @@ function drawStand(c, G, L, s, sv, t) {
 /* --- mặc đồ --- */
 function drawDress(c, t) {
   const q = Q, D = dressG(), V = q.V; village(c, VL, Object.assign({ b: null, noobj: 1 }, V), t, { top: (c, G, L) => { const done = q.on.length === q.need.length, w = q.on.concat(q.tmp ? [q.tmp[0]] : []); drawBong(c, D.x, D.y, D.s, { eye: done ? 'vui' : 'buon', wear: w, wave: done, lanh: q.k === 'dong' && (!done || q.tmp), nong: q.k === 'he' && !done, nhay: done }, t, { d: 1, m: 1, n: 0 }); if (grab && inR(grab.x, grab.y, VL)) halo(c, D.x, D.y - D.s * .5, D.s * .62, t); } }); frameR(c, VL);
-  const bw = Math.min(190, VL.w * .3), x = VL.x + VL.w - bw - 12, y = VL.y + 14, px = clamp(bw * .085, 11, 16), f = q.on.length / q.need.length; c.fillStyle = 'rgba(255,252,240,.9)'; roundRect(c, x, y, bw, px * 4.1, 12); c.fill(); fitText(c, q.k === 'dong' ? 'Bông đang rét' : q.k === 'he' ? 'Bông đang nóng' : 'Bông bị ướt', x + bw / 2, y + px * 1.1, bw - 8, px * 1.6, px, 9); if (f >= 1) { c.fillStyle = '#fffcf0'; c.fillRect(x + 6, y + 3, bw - 12, px * 1.7); fitText(c, 'Bông dễ chịu rồi!', x + bw / 2, y + px * 1.1, bw - 8, px * 1.6, px, 9, '#2c6e14'); } c.fillStyle = '#d9d2c0'; roundRect(c, x + 10, y + px * 2.2, bw - 20, px, px / 2); c.fill(); if (f > 0) { c.fillStyle = lg(c, x, 0, x + bw, 0, '#ffb74d', '#7cc83c'); roundRect(c, x + 10, y + px * 2.2, (bw - 20) * f, px, px / 2); c.fill(); }
+  const bw = Math.min(190, VL.w * .3), x = VL.x + VL.w - bw - 12, y = VL.y + 14, px = clamp(bw * .085, 11, 16), f = q.on.length / q.need.length; c.fillStyle = 'rgba(255,252,240,.9)'; roundRect(c, x, y, bw, px * 4.1, 12); c.fill(); fitText(c, q.k === 'dong' ? 'Thỏ đang rét' : q.k === 'he' ? 'Thỏ đang nóng' : 'Thỏ bị ướt', x + bw / 2, y + px * 1.1, bw - 8, px * 1.6, px, 9); if (f >= 1) { c.fillStyle = '#fffcf0'; c.fillRect(x + 6, y + 3, bw - 12, px * 1.7); fitText(c, 'Thỏ dễ chịu rồi!', x + bw / 2, y + px * 1.1, bw - 8, px * 1.6, px, 9, '#2c6e14'); } c.fillStyle = '#d9d2c0'; roundRect(c, x + 10, y + px * 2.2, bw - 20, px, px / 2); c.fill(); if (f > 0) { c.fillStyle = lg(c, x, 0, x + bw, 0, '#ffb74d', '#7cc83c'); roundRect(c, x + 10, y + px * 2.2, (bw - 20) * f, px, px / 2); c.fill(); }
 }
 function draw(c, t) {
   frameNo++; c.fillStyle = lg(c, 0, 0, 0, H, '#3a4796', '#232c66'); c.fillRect(0, 0, W, H); if (!Q) return; if (!Q.items ? !BT.length : !TR) lay(); const q = Q;
   if (q.type === 'spin') { village(c, VL, { h: hourOf(q), seas: 'xuan', ph: .44, b: undefined }, t); dirs(c, VL); clockTag(c, VL, hourOf(q)); frameR(c, VL); drawSpin(c, t); }
-  else if (q.type === 'two') { const h = hourOf(q); VS.forEach((R, i) => { const hh = (h + i * 12) % 24; village(c, R, i ? { h: hh, seas: 'peru', ph: .44 } : { h: hh, seas: 'xuan', ph: .44 }, t); const px = clamp(Math.min(R.h * .06, R.w * .06), 11, 17); plate(c, (i ? 'Lina · Pê-ru' : 'Bông · Việt Nam'), R.x + R.w / 2, R.y + px * 1.2, px, 0, i ? 'rgba(20,80,150,.9)' : 'rgba(150,30,24,.9)'); plate(c, clockT(hh), R.x + R.w / 2, R.y + px * 3, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, R); }); drawSpin(c, t); }
-  else if (q.type === 'orbit') { village(c, VL, q.V, t); if (q.fade > 0 && q.V0) { c.globalAlpha = q.fade; village(c, VL, q.V0, t); c.globalAlpha = 1; } const px = clamp(VL.h * .05, 12, 18); plate(c, 'Làng của Bông lúc này', VL.x + VL.w / 2, VL.y + px * 1.2, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, VL); drawOrbit(c, t); }
-  else if (q.type === 'moon') { village(c, VL, q.V, t); dirs(c, VL); const px = clamp(VL.h * .05, 12, 18); plate(c, 'Bầu trời nhà Bông', VL.x + VL.w / 2, VL.y + VL.h - px * 1.2, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, VL); drawMoonT(c, t); }
+  else if (q.type === 'two') { const h = hourOf(q); VS.forEach((R, i) => { const hh = (h + i * 12) % 24; village(c, R, i ? { h: hh, seas: 'peru', ph: .44 } : { h: hh, seas: 'xuan', ph: .44 }, t); const px = clamp(Math.min(R.h * .06, R.w * .06), 11, 17); plate(c, (i ? 'Lina · Pê-ru' : 'Thỏ · Việt Nam'), R.x + R.w / 2, R.y + px * 1.2, px, 0, i ? 'rgba(20,80,150,.9)' : 'rgba(150,30,24,.9)'); plate(c, clockT(hh), R.x + R.w / 2, R.y + px * 3, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, R); }); drawSpin(c, t); }
+  else if (q.type === 'orbit') { village(c, VL, q.V, t); if (q.fade > 0 && q.V0) { c.globalAlpha = q.fade; village(c, VL, q.V0, t); c.globalAlpha = 1; } const px = clamp(VL.h * .05, 12, 18); plate(c, 'Làng của Thỏ lúc này', VL.x + VL.w / 2, VL.y + px * 1.2, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, VL); drawOrbit(c, t); }
+  else if (q.type === 'moon') { village(c, VL, q.V, t); dirs(c, VL); const px = clamp(VL.h * .05, 12, 18); plate(c, 'Bầu trời nhà Thỏ', VL.x + VL.w / 2, VL.y + VL.h - px * 1.2, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, VL); drawMoonT(c, t); }
   else if (q.type === 'ring') { village(c, VL, q.V, t); frameR(c, VL); drawRing(c, t); }
   else if (q.type === 'shadow' || q.type === 'dial') { village(c, VL, q.V, t, { mid: (c, G, L, s, sv) => drawStand(c, G, L, s, sv, t) }); dirs(c, VL); clockTag(c, VL, q.V.h); frameR(c, VL); }
   else if (q.type === 'dress') drawDress(c, t);
@@ -1445,14 +1568,14 @@ function winCard() {
   let tot = 0, n = 0; for (const k in prog.stars) { tot += prog.stars[k] * 100 + Math.max(0, 120 - (prog.best[k] || 120)); n++; } const name = prof.name || GAME.player; board.list = board.list.filter(e => e.n !== name); const r = submitScore(tot, `${n} màn`), lst = learned.filter((v, i, a) => a.indexOf(v) === i).map(s => '✔ ' + s).join('<br>'), f = FACT[(LV * 7 + 3) % FACT.length], shut = 'text-align:left;max-width:500px;margin:6px auto;font-size:14.5px;line-height:1.4';
   app = 'over'; kitSfx.win(); showCard(`<h2>🌗 Giỏi quá!</h2><p style="font-size:34px;margin:0">${'⭐'.repeat(st)}<span style="opacity:.25">${'⭐'.repeat(3 - st)}</span></p><div class="pframe">${picEl(LV, 420, 210)}<b>${LEVELS[LV].cap}</b></div><p class="sub">${first ? '📅 Thêm một bức tranh vào Lịch làng quê!' : '📅 Tranh trong Lịch làng quê'}</p>
     <div class="stats"><span class="stat">📋 ${qs.length} việc</span><span class="stat">❌ ${miss} lần nhầm</span><span class="stat">⏱ ${secs} giây</span></div><div class="row">${LV + 1 < LEVELS.length ? `<button class="btn" data-act="next">▶ Màn tiếp theo</button>` : ''}<button class="btn ghost" data-act="replay">🔁 Chơi lại</button><button class="btn ghost" data-act="menu">☰ Chọn màn</button></div>
-    <div style="${shut}">${lst}</div><div style="${shut};background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px">💡 <b>Em có biết?</b> ${f[0]} <b>${f[1][0]}.</b> ${f[2]}</div>${r.html}`);
+    <div style="${shut}">${lst}</div><div style="${shut};background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px">💡 <b>Có thể chưa biết</b> ${f[0]} <b>${f[1][0]}.</b> ${f[2]}</div>${r.html}`);
   const cv = card.querySelector('.pic'); if (cv) picture(cv, LV); [0, 1, 2].forEach(i => i < st && setTimeout(() => kitSfx.star(i), 300 + i * 220));
 }
 let chap = 0, alb = 0;
 function menu() { Q = null; grab = drag = null; let c0 = clamp(prog.last || 0, 0, LEVELS.length - 1); while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; if (!unlocked(c0)) c0 = c0 & ~7; GAME.sel = c0; chap = c0 >> 3; const n = Object.keys(prog.stars).length; if (bedN) for (const k of ['rain', 'drum', 'wind']) setG(k, 0);
-  showCard(`<h1>🌗 NGÀY ĐÊM BỐN MÙA</h1><p class="sub">Quay Trái Đất, dời Mặt Trời, đón bốn mùa cùng Bông ở làng quê</p><div class="chs">${CHAP.map((c, i) => `<button data-act="chap" data-i="${i}" class="${i === chap ? 'on' : ''}">${c[0]}<small>${c[1]}</small></button>`).join('')}</div>
-    <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${i >> 3 === chap ? '' : 'hide'}" data-act="lv" data-i="${i}" title="${ZONE(i)}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div><div class="row"><button class="btn ghost" data-act="album">📅 Lịch làng quê ${n}/40</button></div>${menuButtons()}
-    <ul class="how"><li><b>Kéo</b> Trái Đất cho quay, kéo Mặt Trời, Mặt Trăng, cái bóng rồi bấm nút <b>✔</b>.</li><li>Kéo đồ vật từ khay vào đúng chỗ: mặc đồ cho Bông, trang trí, làm vườn (giữ dụng cụ trên luống một lúc).</li><li>Nút hình con mắt đổi góc nhìn quả địa cầu: nhìn ngang hoặc nhìn từ phía cực Bắc.</li><li>Mỗi màn thắng được một bức tranh cho Lịch làng quê.</li></ul>`); }
+  showCard(`<h1>🌗 NGÀY ĐÊM BỐN MÙA</h1><p class="sub">Quay Trái Đất, dời Mặt Trời, đón bốn mùa cùng Thỏ ở làng quê</p><div class="chs">${CHAP.map((c, i) => `<button data-act="chap" data-i="${i}" class="${i === chap ? 'on' : ''}">${c[0]}<small>${c[1]}</small></button>`).join('')}</div>
+    <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${i >> 3 === chap ? '' : 'hide'}" data-act="lv" data-i="${i}" title="${ZONE(i)}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons(`<button class="btn ghost" data-act="album">📅 Lịch làng quê ${n}/40</button>`)}
+    <ul class="how"><li><b>Kéo</b> Trái Đất cho quay, kéo Mặt Trời, Mặt Trăng, cái bóng rồi bấm nút <b>✔</b>.</li><li>Kéo đồ vật từ khay vào đúng chỗ: mặc đồ cho Thỏ, trang trí, làm vườn (giữ dụng cụ trên luống một lúc).</li><li>Nút hình con mắt đổi góc nhìn quả địa cầu: nhìn ngang hoặc nhìn từ phía cực Bắc.</li><li>Mỗi màn thắng được một bức tranh cho Lịch làng quê.</li></ul>`); }
 function album() { const n = Object.keys(prog.stars).length; showCard(`<h2>📅 Lịch làng quê ${n}/40</h2><div class="chs">${CHAP.map((c, i) => `<button data-act="albchap" data-i="${i}" class="${i === alb ? 'on' : ''}">${c[0]}<small>${c[1]}</small></button>`).join('')}</div><div class="alb">${LEVELS.map((L, i) => i >> 3 !== alb ? '' : prog.stars[i] ? `<div data-act="bigpic" data-i="${i}">${picEl(i, 230, 140)}<small>${L.cap}</small></div>` : `<div class="no"><span>?</span><small>Thắng màn ${i + 1}</small></div>`).join('')}</div><div class="row"><button class="btn" data-act="menu">‹ Quay lại</button></div>`); card.querySelectorAll('.pic').forEach(cv => { frameNo += 3; sprTrim(6e6); picture(cv, +cv.dataset.p); }); }
 let bigT = 0; function bigpic(i) { showCard(`<h2>${LEVELS[i].cap}</h2><div class="pframe">${picEl(i, 540, 320)}</div><p class="sub">Màn ${i + 1} · ${ZONE(i)}</p><div class="row"><button class="btn" data-act="album">‹ Về cuốn lịch</button></div>`); const cv = card.querySelector('.pic'), id = ++bigT, go = now => { if (id !== bigT || !cv.isConnected) return; frameNo++; picture(cv, i, now / 1000); requestAnimationFrame(go); }; requestAnimationFrame(go); }
 const GAME = {
