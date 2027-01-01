@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="dde4ddf542c9">
+<meta name="build" content="dcaa0e6b7c39">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2a3474">
 <title>Ngày Đêm Bốn Mùa – Quay Trái Đất</title>
@@ -218,12 +218,16 @@
     'nha-khoa-hoc-nhi': ['#c6efe2', '🔬', '', 50, 66, 54, '🧪', 'tilt', 90, 72, 34],
     'pho-den-ghi-nho': ['#ffd2a1', '🏮', 'blink', 38, 58, 42, '🏮', 'swing', 80, 66, 48],
     'que-diem': ['#ffe3b0', '🔥', 'pulse', 78, 44, 34, '🧮', '', 50, 80, 42],
+    'che-tao-robot': ['#33475f', '🤖', 'hop', 54, 72, 54, '🔧', 'blink', 94, 38, 28],
     'robot-lap-trinh': ['#cfe0ea', '🤖', 'hop', 54, 72, 54, '⚡', 'blink', 94, 38, 28],
     'rubik-cua-be': ['#ffe0b0', '🧩', 'spin', 60, 62, 54, '✨', 'blink', 92, 34, 26],
     'tham-tu-vuon-thu': ['#d8ecb4', '🦁', '', 50, 74, 50, '🔎', 'drive', 74, 44, 38],
     'thanh-pho-nho': ['#bfe6ff', '🏙️', '', 60, 66, 60, '🚕', 'drive', 60, 96, 24],
     'theu-mot-net': ['#ffd0d8', '🧵', 'tilt', 48, 72, 46, '🪡', 'chop', 84, 46, 38],
     'tho-moc-nhi': ['#f0d0a0', '🪵', '', 56, 82, 46, '🪚', 'drive', 60, 50, 42],
+    'co-ganh': ['#f3cf9a', '♟️', 'hop', 50, 68, 54, '🏮', 'swing', 90, 40, 30],
+    'do-qua-song': ['#aee0ea', '🛶', 'tilt', 60, 82, 54, '🐐', 'hop', 60, 42, 34],
+    'day-thoc-vao-kho': ['#d9ecae', '🧑‍🌾', 'drive', 42, 66, 46, '🌾', 'tilt', 84, 72, 40],
     'tranh-bo-ruong': ['#d4ecaa', '🌾', 'tilt', 48, 68, 54, '🐲', 'hop', 86, 76, 38],
     'tuan-tra-an-toan': ['#ffe39c', '🦺', '', 52, 72, 52, '🔦', 'swing', 90, 50, 34],
     'vuon-rau': ['#cfeeb0', '🥕', 'hop', 44, 72, 44, '🥬', 'tilt', 82, 74, 42],
@@ -1193,7 +1197,7 @@ const MC = {
     ['Việc nào thường làm vào ban ngày?', ['Phơi quần áo', 'Ngắm sao', 'Ngủ say'], 'Phơi quần áo cần có nắng của Mặt Trời vào ban ngày.'],
     ['Con vật nào thường đi kiếm ăn vào ban đêm?', ['Cú mèo', 'Gà trống', 'Con trâu'], 'Cú mèo có đôi mắt to, nhìn rõ trong đêm để bắt chuột.'],
     ['Con vật nào hay gáy vào sáng sớm?', ['Gà trống', 'Cú mèo', 'Con dơi'], 'Gà trống thường gáy vào sáng sớm, lúc trời vừa hửng sáng.'],
-    ['Ban đêm, Mặt Trăng sáng nhờ đâu?', ['Nhờ ánh sáng Mặt Trời chiếu vào', 'Mặt Trăng tự phát ra ánh sáng', 'Nhờ đèn điện'], 'Mặt Trăng không tự phát sáng, nó sáng nhờ ánh sáng Mặt Trời chiếu vào.']],
+    ['Ban đêm, Mặt Trăng sáng nhờ đâu?', ['Nhờ ánh sáng Mặt Trời chiếu vào', 'Mặt Trăng tự phát ra ánh sáng', 'Nhờ đèn điện'], 'Mặt Trăng không tự phát sáng mà sáng nhờ ánh sáng Mặt Trời chiếu vào.']],
   dir: [
     ['Mặt Trời mọc ở hướng nào?', ['Đông', 'Tây', 'Nam', 'Bắc'], 'Mặt Trời mọc ở hướng Đông.'],
     ['Mặt Trời lặn ở hướng nào?', ['Tây', 'Đông', 'Nam', 'Bắc'], 'Mặt Trời lặn ở hướng Tây.'],
@@ -1264,8 +1268,8 @@ const SPIN = { // [lời nhắc, giải thích, giờ giữa, sai lệch cho ph�
   mid: ['Quay Trái Đất đến NỬA ĐÊM ở nhà Thỏ.', 'Nửa đêm là lúc nhà ở phía xa Mặt Trời nhất.', 0, 1.6, 1]
 };
 const spinOf = k => SPIN[k] || (h => [`Quay Trái Đất đến lúc ${hName(h)} ở nhà Thỏ${{ 7: ', giờ Thỏ đi học', 17: ', giờ Thỏ thả diều', 21: ', giờ Thỏ đi ngủ', 9: '', 15: '' }[h] || ''}.`, `Trái Đất tự quay một vòng hết 24 giờ, nên quay một góc nhỏ là giờ đã thay đổi. Bây giờ là ${hName(h)}.`, h, 1.1, 1])(+k.slice(1));
-const TWO = { vnday: ['Quay sao cho Thỏ (Việt Nam) đi học BAN NGÀY còn bạn Lina (Pê-ru) đang NGỦ.', 12, 4.6], vnnight: ['Quay sao cho Thỏ (Việt Nam) đang NGỦ còn bạn Lina (Pê-ru) chơi BAN NGÀY.', 0, 4.6], vnrise: ['Quay sao cho nhà Thỏ BÌNH MINH. Đoán xem lúc đó nhà Lina thế nào?', 6, 1.3], vnset: ['Quay sao cho nhà Thỏ HOÀNG HÔN. Lúc đó nhà Lina thế nào nhỉ?', 18, 1.3] };
-const TWOW = { vnday: 'Việt Nam và Pê-ru ở hai phía đối nhau của Trái Đất, giờ lệch nhau 12 tiếng: bên này ngày thì bên kia đêm.', vnnight: 'Cùng một lúc, một nửa Trái Đất là ngày, nửa kia là đêm.', vnrise: 'Nhà Thỏ vừa sáng thì nhà Lina vừa tối: bình minh ở đây là hoàng hôn ở kia!', vnset: 'Nhà Thỏ vừa tối thì nhà Lina bắt đầu sáng: hoàng hôn ở đây là bình minh ở kia!' };
+const TWO = { vnday: ['Quay sao cho Thỏ (Việt Nam) đi học BAN NGÀY còn bạn Lạc Đà (Pê-ru) đang NGỦ.', 12, 4.6], vnnight: ['Quay sao cho Thỏ (Việt Nam) đang NGỦ còn bạn Lạc Đà (Pê-ru) chơi BAN NGÀY.', 0, 4.6], vnrise: ['Quay sao cho nhà Thỏ BÌNH MINH. Đoán xem lúc đó nhà Lạc Đà thế nào?', 6, 1.3], vnset: ['Quay sao cho nhà Thỏ HOÀNG HÔN. Lúc đó nhà Lạc Đà thế nào nhỉ?', 18, 1.3] };
+const TWOW = { vnday: 'Việt Nam và Pê-ru ở hai phía đối nhau của Trái Đất, giờ lệch nhau 12 tiếng: bên này ngày thì bên kia đêm.', vnnight: 'Cùng một lúc, một nửa Trái Đất là ngày, nửa kia là đêm.', vnrise: 'Nhà Thỏ vừa sáng thì nhà Lạc Đà vừa tối: bình minh ở đây là hoàng hôn ở kia!', vnset: 'Nhà Thỏ vừa tối thì nhà Lạc Đà bắt đầu sáng: hoàng hôn ở đây là bình minh ở kia!' };
 const ORB = { ha: 180, thu: 270, dong: 0, xuan: 90 }; // góc trên quỹ đạo, ngược chiều kim đồng hồ nhìn từ phía Bắc
 const ORBW = { ha: 'Tháng 6: cực Bắc nghiêng về phía Mặt Trời, nắng chiếu gần thẳng xuống nước ta nên trời nóng, ngày dài.', dong: 'Tháng 12: cực Bắc nghiêng ra xa Mặt Trời, nắng chiếu xiên nên trời lạnh, ngày ngắn. Không phải vì xa Mặt Trời!', xuan: 'Tháng 3: nắng chiếu đều hai nửa cầu, trời ấm dần, mùa xuân đến.', thu: 'Tháng 9: nắng lại chiếu đều hai nửa cầu, trời mát dần, mùa thu đến.' };
 const MOON = { tron: ['TRĂNG TRÒN', .5, 'Trăng tròn vào ngày rằm: cả mặt sáng của Mặt Trăng quay về phía Trái Đất.'], khong: ['KHÔNG TRĂNG (mùng 1 âm lịch)', 0, 'Mùng 1, Mặt Trăng ở cùng phía với Mặt Trời, mặt sáng quay đi nên ta không thấy trăng.'], ban1: ['NỬA TRĂNG đầu tháng (khoảng mùng 7, mùng 8)', .25, 'Đầu tháng âm lịch, ta thấy nửa bên phải của Mặt Trăng sáng.'], ban2: ['NỬA TRĂNG cuối tháng (khoảng ngày 22, 23)', .75, 'Cuối tháng âm lịch, ta thấy nửa bên trái của Mặt Trăng sáng.'], liem: ['TRĂNG LƯỠI LIỀM đầu tháng (khoảng mùng 3, mùng 4)', .12, 'Mấy ngày đầu tháng âm lịch, ta chỉ thấy một dải sáng cong như lưỡi liềm.'] };
@@ -1287,11 +1291,11 @@ const LV0 = [
   ['spin day|spin night', { h: 7.4, b: { eye: 'vui', wave: 1 } }, 'Chào buổi sáng, làng quê!'],
   ['spin night|ring tap trua dieu ngu', { seas: 'ha', h: 20.6, ph: .3, b: { eye: 'mo' } }, 'Đêm hè, đom đóm lập loè'],
   ['spin h7|mc dn 2|spin night', { seas: 'thu', h: 7, b: { eye: 'vui', wave: 1 } }, 'Bảy giờ sáng, đi học thôi!'],
-  ['two vnday|ring hoc trua dieu toi ngu', { seas: 'peru', h: 10 }, 'Nhà bạn Lina ở Pê-ru'],
+  ['two vnday|ring hoc trua dieu toi ngu', { seas: 'peru', h: 10 }, 'Nhà bạn Lạc Đà ở Pê-ru'],
   ['match buoi|spin h17', { seas: 'ha', h: 17, ex: [['dieu', .47, .34, 98]], b: { eye: 'vui', wave: 1 } }, 'Thả diều cuối chiều'],
   ['two vnnight|spin h21|mc dn 5', { h: 22.5, ph: .6, b: { eye: 'ngu' } }, 'Suỵt, Thỏ ngủ rồi'],
   ['ring ga hoc trua toi cu|spin h9', { seas: 'thu', h: 5.7, b: { eye: 'ngu' } }, 'Ò ó o… trời sắp sáng'],
-  ['two vnrise|spin day|ring ga hoc trua dieu toi ngu', { seas: 'peru', h: 18 }, 'Lina ngắm hoàng hôn'],
+  ['two vnrise|spin day|ring ga hoc trua dieu toi ngu', { seas: 'peru', h: 18 }, 'Lạc Đà ngắm hoàng hôn'],
   ['spin rise|spin noon', { h: 6.1, b: { eye: 'vui', wave: 1 } }, 'Bình minh ở phía Đông'],
   ['spin set|shadow 8 coc2|mc dir 3', { seas: 'ha', h: 17.9, dec: 0, b: { eye: 'vui' } }, 'Hoàng hôn ở phía Tây'],
   ['shadow 16 coc2|spin mid|shadow 10 bong', { h: 15.8, b: { eye: 'mo' } }, 'Bóng chiều đổ dài'],
@@ -1345,7 +1349,7 @@ function make(sp) {
   else if (ty === 'shadow') { const h = +k; Object.assign(q, { h, obj: sp[2], V: { seas: ['xuan', 'thu'][Rn() * 2 | 0], h, b: null, nosh: sp[3] === 'x', noobj: 1 }, prompt: `Lúc này là ${hName(h)}. Kéo đầu cái bóng của ${sp[2] === 'bong' ? 'Thỏ' : 'cây cọc'} tới đúng chỗ.`, why: h === 12 ? 'Giữa trưa Mặt Trời lên cao nhất nên bóng ngắn nhất.' : h < 12 ? 'Buổi sáng Mặt Trời ở phía Đông nên bóng đổ về phía Tây.' : 'Buổi chiều Mặt Trời ở phía Tây nên bóng đổ về phía Đông.' }); const s = shVec(sunAt(h, 0, 21)); q.ans = s; q.P = [h === 12 ? 1.3 : -Math.sign(s[0]) * 1.0, .55]; }
   else if (ty === 'dial') { const h = +k; Object.assign(q, { hour: h, V: { seas: ['xuan', 'thu'][Rn() * 2 | 0], h: h > 12 ? 8.2 : 15.6, b: null, noobj: 1 }, prompt: `Đồng hồ bóng nắng: kéo Mặt Trời để bóng cọc chỉ vào viên đá số ${h}.`, why: `Bóng chỉ đá số ${h}: ${hName(h)}. Thật ra Mặt Trời đứng yên, chính Trái Đất quay từ Tây sang Đông nên ta thấy Mặt Trời đi từ Đông sang Tây.` }); }
   else if (ty === 'orbit') { Object.assign(q, { prompt: `Kéo Trái Đất đi quanh Mặt Trời đến lúc nước ta là ${SEA[k][0].toUpperCase()}.`, why: ORBW[k], V: { seas: 'xuan', h: 10 } }); let a; do a = Rn() * 360; while (Math.abs(norm((a - ORB[k]) * RAD)) < 1.2); q.a = a * RAD; orbV(q); q.fade = 0; }
-  else if (ty === 'moon') { Object.assign(q, { prompt: `Kéo Mặt Trăng quanh Trái Đất để nhà Thỏ thấy ${MOON[k][0]}.`, ph0: MOON[k][1], why: MOON[k][2] + ' Mặt Trăng không tự sáng, nó phản chiếu ánh sáng Mặt Trời.', V: { seas: 'thu', bigmoon: 38, h: 19, b: { eye: 'vui' } } }); do q.ph = Rn(); while (Math.abs(phD(q.ph, q.ph0)) < .2); }
+  else if (ty === 'moon') { Object.assign(q, { prompt: `Kéo Mặt Trăng quanh Trái Đất để nhà Thỏ thấy ${MOON[k][0]}.`, ph0: MOON[k][1], why: MOON[k][2] + ' Mặt Trăng không tự sáng mà phản chiếu ánh sáng Mặt Trời.', V: { seas: 'thu', bigmoon: 38, h: 19, b: { eye: 'vui' } } }); do q.ph = Rn(); while (Math.abs(phD(q.ph, q.ph0)) < .2); }
   else if (ty === 'dress') { const D = DRESS[k], g = Object.keys(D[1]), need = shuffle(g.slice()).slice(0, 3 + (LV > 27 && g.length > 3 ? 1 : 0)); q.prompt = D[0]; q.why = D[3]; q.need = need; q.on = []; q.items = shuffle(need.concat(shuffle(Object.keys(D[2])).slice(0, 3))).map(i => ({ id: i, ic: i, label: THING[i], why: D[1][i] || D[2][i], ok: need.includes(i) })); q.V = k === 'dong' ? { seas: 'dong', h: 8.5 } : k === 'he' ? { seas: 'ha', h: 10.5, dec: 20 } : { seas: 'mua', h: 9 }; }
   else if (ty === 'deco') { const D = DECO[k], g = Object.keys(D[0]); q.prompt = `Trang trí cho cảnh ${SEA[k][0].toLowerCase()}: kéo những thứ của ${SEA[k][0].toLowerCase()} vào sân nhà Thỏ.`; q.why = `${SEA[k][0]}: ${SEA[k][1]}`; q.need = g; q.on = []; q.items = shuffle(g.concat(shuffle(D[1].slice()).slice(0, 3))).map(i => ({ id: i, ic: i, label: THING[i], ok: g.includes(i) })); q.V = { seas: k, h: k === 'thu' ? 19.3 : k === 'dong' ? 16.6 : 9.5, ph: k === 'thu' ? .5 : .3, ex: [], b: { eye: 'mo', wear: k === 'dong' ? ['aokhoac', 'khan'] : [] } }; }
   else if (ty === 'garden') { const G = GARD[k], st = G.slice(0, -1), ds = G[G.length - 1].split(' '); q.steps = st; q.si = 0; q.pr = 0; q.prompt = st[0][1]; q.why = st[st.length - 1][2]; q.items = shuffle(st.map(s => s[0]).concat(ds)).map(i => ({ id: i, ic: i, label: THING[i] })); q.V = { seas: k, h: k === 'thu' ? 9 : 8, b: null, noobj: 1, wx: k === 'mua' ? 'mua' : k === 'dong' ? 'may' : 'quang' }; q.hold = 0; q.fx = 0; }
@@ -1404,7 +1408,7 @@ function press(b) {
   if (b.act === 'opt') { const o = q.opts[b.i]; if (q.bad[b.i]) return; if (o.ok) { q.pick = b.i; good(q.why); } else { q.bad[b.i] = 1; bad(q.miss >= 1 ? 'Chưa đúng. ' + q.why : 'Chưa đúng. Hãy nghĩ kỹ rồi chọn lại nhé.'); } return; }
   if (b.act !== 'ok') return; if (okNow()) { if (q.type === 'shadow') q.P = q.ans.slice(); q.vel = 0; good(q.why); if (q.type === 'spin' && Math.abs(hD(hourOf(q), 6)) < 1.6) sfx.crow(); return; }
   if (q.type === 'spin') { const h = hourOf(q); bad(`Bây giờ nhà Thỏ đang là ${where(h)} (${clockT(h)}). ${q.why.split('. ')[0].replace(/\.$/, '')}.`); }
-  else if (q.type === 'two') { const h = hourOf(q); bad(`Bây giờ nhà Thỏ là ${where(h)}, nhà Lina là ${where((h + 12) % 24)}. Quay tiếp nhé!`); }
+  else if (q.type === 'two') { const h = hourOf(q); bad(`Bây giờ nhà Thỏ là ${where(h)}, nhà Lạc Đà là ${where((h + 12) % 24)}. Quay tiếp nhé!`); }
   else if (q.type === 'shadow') { const l = Math.hypot(...q.ans), p = Math.hypot(...q.P), side = q.ans[0] * q.P[0] < 0 || (Math.abs(q.ans[0]) > .3 && Math.abs(Math.atan2(q.P[1] * .7, q.P[0]) - Math.atan2(q.ans[1] * .7, q.ans[0])) > .45); bad(q.h === 12 ? 'Giữa trưa Mặt Trời ở trên cao, bóng rất ngắn và nằm ngay dưới chân.' : side ? 'Bóng luôn đổ về phía NGƯỢC LẠI với Mặt Trời. Xem Mặt Trời đang ở bên nào nhé!' : p > l ? 'Đúng hướng rồi nhưng bóng dài quá. Mặt Trời càng cao, bóng càng ngắn.' : 'Đúng hướng rồi nhưng bóng ngắn quá. Mặt Trời càng thấp, bóng càng dài.'); }
   else if (q.type === 'dial') bad(q.V.h < q.hour ? `Bóng chưa tới viên đá số ${q.hour}. Kéo Mặt Trời thêm về phía Tây nhé.` : `Bóng đi quá viên đá số ${q.hour} rồi. Kéo Mặt Trời lùi về phía Đông nhé.`);
   else if (q.type === 'orbit') bad(`Chỗ này là ${SEA[q.V.seas][0].toLowerCase()}. ${q.k === 'ha' ? 'Mùa hạ là lúc cực Bắc nghiêng VỀ PHÍA Mặt Trời.' : q.k === 'dong' ? 'Mùa đông là lúc cực Bắc nghiêng RA XA Mặt Trời.' : q.k === 'xuan' ? 'Mùa xuân ở giữa mùa đông và mùa hạ, theo chiều mũi tên.' : 'Mùa thu ở giữa mùa hạ và mùa đông, theo chiều mũi tên.'}`);
@@ -1488,8 +1492,8 @@ function drawSpin(c, t) {
   const P = (v, k) => [g.x + v[0] * g.r * (k || 1), g.y - v[1] * g.r * (k || 1)]; const n1 = P(A, 1), n2 = P(A, 1.2); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3; c.lineCap = 'round'; line(c, ...n1, ...n2); c.fillStyle = '#fff'; ell(c, ...n1, 3.4, 3.4); c.fill(); const px = clamp(g.r * .115, 11, 15); plate(c, 'Cực Bắc', n2[0], n2[1] - px * (q.bet > 45 ? 1.1 : .9), px);
   // chiều quay từ tây sang đông
   c.strokeStyle = 'rgba(255,214,79,.95)'; c.lineWidth = 4; c.beginPath(); let last, prev; for (let a = 118; a <= 152; a += 2) { const th = a * RAD, v = [0, 1, 2].map(i => G.B1[i] * Math.cos(th) + G.B2[i] * Math.sin(th)), k = q.bet > 45 ? 1.17 : 1.06, p = P(v, k); if (q.bet <= 45) { const a2 = (a - 135) / 17 * .5; p[0] = g.x + Math.sin(a2) * g.r * 1.1; p[1] = g.y + Math.cos(a2) * g.r * 1.1; } prev = last; last = p; a === 118 ? c.moveTo(...p) : c.lineTo(...p); } c.stroke(); const an = Math.atan2(last[1] - prev[1], last[0] - prev[0]); c.fillStyle = '#ffd64f'; poly(c, [last[0] + Math.cos(an) * 13, last[1] + Math.sin(an) * 13, last[0] + Math.cos(an + 1.9) * 10, last[1] + Math.sin(an + 1.9) * 10, last[0] + Math.cos(an - 1.9) * 10, last[1] + Math.sin(an - 1.9) * 10]); c.fill();
-  const pin = (la, lo, nm, col, hv) => { const v = onGlobe(G, la, lo, rot), p = P(v), l = Math.hypot(v[0], v[1]), up = l > .3 ? [v[0] / l, -v[1] / l] : [0, -1], sz = clamp(g.r * .3, 30, 54), bk = v[2] < -.02; c.globalAlpha = bk ? .4 : 1; c.fillStyle = col; ell(c, ...p, 5, 5); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; if (bk) c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); c.save(); c.translate(p[0], p[1]); c.rotate(Math.atan2(up[0], -up[1])); const L = lightOf(Math.cos((hv - 12) * 15 * RAD) * .9, 0); put(c, spr(nm === 'Lina' ? 'pinP' : 'pinV', sz, sz * .66, gHouse(nm === 'Lina' ? 'peru' : 'xuan'), 1), -sz / 2, -sz * .66 - 3, L); if (L.n > .3) glow(c, 0, -sz * .2, sz * .5, '255,180,80', L.n * .8); c.restore(); c.globalAlpha = 1; const lx = p[0] + up[0] * sz * 1.02, ly = p[1] + up[1] * sz * 1.02; plate(c, nm + (bk ? ' (phía sau)' : ''), clamp(lx, SP.x + 34, SP.x + SP.w - 40), clamp(ly, SP.y + 12, SP.y + SP.h - 12), px, 0, bk ? 'rgba(60,60,80,.7)' : nm === 'Lina' ? 'rgba(20,80,150,.95)' : 'rgba(150,30,24,.92)'); };
-  if (q.type === 'two') pin(LAPE, LOPE, 'Lina', '#3fa7ff', (h + 12) % 24); pin(LAVN, LOVN, 'Thỏ', '#ff5136', h);
+  const pin = (la, lo, nm, col, hv) => { const v = onGlobe(G, la, lo, rot), p = P(v), l = Math.hypot(v[0], v[1]), up = l > .3 ? [v[0] / l, -v[1] / l] : [0, -1], sz = clamp(g.r * .3, 30, 54), bk = v[2] < -.02; c.globalAlpha = bk ? .4 : 1; c.fillStyle = col; ell(c, ...p, 5, 5); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; if (bk) c.setLineDash([3, 3]); c.stroke(); c.setLineDash([]); c.save(); c.translate(p[0], p[1]); c.rotate(Math.atan2(up[0], -up[1])); const L = lightOf(Math.cos((hv - 12) * 15 * RAD) * .9, 0); put(c, spr(nm === 'Lạc Đà' ? 'pinP' : 'pinV', sz, sz * .66, gHouse(nm === 'Lạc Đà' ? 'peru' : 'xuan'), 1), -sz / 2, -sz * .66 - 3, L); if (L.n > .3) glow(c, 0, -sz * .2, sz * .5, '255,180,80', L.n * .8); c.restore(); c.globalAlpha = 1; const lx = p[0] + up[0] * sz * 1.02, ly = p[1] + up[1] * sz * 1.02; plate(c, nm + (bk ? ' (phía sau)' : ''), clamp(lx, SP.x + 34, SP.x + SP.w - 40), clamp(ly, SP.y + 12, SP.y + SP.h - 12), px, 0, bk ? 'rgba(60,60,80,.7)' : nm === 'Lạc Đà' ? 'rgba(20,80,150,.95)' : 'rgba(150,30,24,.92)'); };
+  if (q.type === 'two') pin(LAPE, LOPE, 'Lạc Đà', '#3fa7ff', (h + 12) % 24); pin(LAVN, LOVN, 'Thỏ', '#ff5136', h);
   plate(c, 'Mặt Trời', SP.x + 8, g.y + g.sr + px * 1.5, px, 'left', 'rgba(120,60,0,.75)', '#ffe9a8'); if (SP.h > 250) { plate(c, 'Ban ngày', g.x - g.r * .62, SP.y + SP.h - px * 1.2 - (BT[0] && BT[0].x + BT[0].w > g.x - g.r * 1.1 && SP.h < 380 ? 52 : 0), px, 0, 'rgba(255,224,130,.9)', INK); plate(c, 'Ban đêm', g.x + g.r * .72, SP.y + SP.h - px * 1.2, px, 0, 'rgba(38,50,110,.95)', '#dfe6ff'); }
   c.restore(); frameR(c, SP);
 }
@@ -1561,7 +1565,7 @@ function drawDress(c, t) {
 function draw(c, t) {
   frameNo++; c.fillStyle = lg(c, 0, 0, 0, H, '#3a4796', '#232c66'); c.fillRect(0, 0, W, H); if (!Q) return; if (!Q.items ? !BT.length : !TR) lay(); const q = Q;
   if (q.type === 'spin') { village(c, VL, { h: hourOf(q), seas: 'xuan', ph: .44, b: undefined }, t); dirs(c, VL); clockTag(c, VL, hourOf(q)); frameR(c, VL); drawSpin(c, t); }
-  else if (q.type === 'two') { const h = hourOf(q); VS.forEach((R, i) => { const hh = (h + i * 12) % 24; village(c, R, i ? { h: hh, seas: 'peru', ph: .44 } : { h: hh, seas: 'xuan', ph: .44 }, t); const px = clamp(Math.min(R.h * .06, R.w * .06), 11, 17); plate(c, (i ? 'Lina · Pê-ru' : 'Thỏ · Việt Nam'), R.x + R.w / 2, R.y + px * 1.2, px, 0, i ? 'rgba(20,80,150,.9)' : 'rgba(150,30,24,.9)'); plate(c, clockT(hh), R.x + R.w / 2, R.y + px * 3, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, R); }); drawSpin(c, t); }
+  else if (q.type === 'two') { const h = hourOf(q); VS.forEach((R, i) => { const hh = (h + i * 12) % 24; village(c, R, i ? { h: hh, seas: 'peru', ph: .44 } : { h: hh, seas: 'xuan', ph: .44 }, t); const px = clamp(Math.min(R.h * .06, R.w * .06), 11, 17); plate(c, (i ? 'Lạc Đà · Pê-ru' : 'Thỏ · Việt Nam'), R.x + R.w / 2, R.y + px * 1.2, px, 0, i ? 'rgba(20,80,150,.9)' : 'rgba(150,30,24,.9)'); plate(c, clockT(hh), R.x + R.w / 2, R.y + px * 3, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, R); }); drawSpin(c, t); }
   else if (q.type === 'orbit') { village(c, VL, q.V, t); if (q.fade > 0 && q.V0) { c.globalAlpha = q.fade; village(c, VL, q.V0, t); c.globalAlpha = 1; } const px = clamp(VL.h * .05, 12, 18); plate(c, 'Làng của Thỏ lúc này', VL.x + VL.w / 2, VL.y + px * 1.2, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, VL); drawOrbit(c, t); }
   else if (q.type === 'moon') { village(c, VL, q.V, t); dirs(c, VL); const px = clamp(VL.h * .05, 12, 18); plate(c, 'Bầu trời nhà Thỏ', VL.x + VL.w / 2, VL.y + VL.h - px * 1.2, px, 0, 'rgba(255,250,230,.88)', INK); frameR(c, VL); drawMoonT(c, t); }
   else if (q.type === 'ring') { village(c, VL, q.V, t); frameR(c, VL); drawRing(c, t); }
